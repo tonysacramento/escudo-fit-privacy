@@ -512,6 +512,7 @@ function renderApp(){
   setText('activityHint',movementHintText);
   renderHeroContext(todayActivities,todayMinutes);
   renderMovementWorkouts(todayActivities);
+  renderMonthlySummary();
   renderDeviceSteps(today);
   if($('activityHistory'))$('activityHistory').innerHTML=todayActivities
     .sort((a,b)=>new Date(b.at)-new Date(a.at))
@@ -1717,6 +1718,56 @@ function renderMovementWorkouts(todayActivities){
     return p;
   }));
 }
+// Monthly Movement summary (owner request, 01/12): last month's workouts on the home card during the
+// first 7 days of a month, and a full summary (any of the last 6 months) on the Movement screen.
+let monthlySelected='';
+function renderMonthlySummary(now=new Date()){
+  const M=window.EscudoMonthlySummary; if(!M)return;
+  const acts=Array.isArray(state.activities)?state.activities:[];
+  const teaser=$('movementMonthTeaser');
+  const tm=M.teaserMonth(now);
+  const ts=tm?M.summarize(acts,tm,state.stepsHistory):null;
+  if(teaser){
+    const show=!!(ts&&ts.workouts);
+    teaser.classList.toggle('hidden',!show);
+    teaser.textContent=show?`📊 Seu ${ts.monthName}: ${ts.workouts} ${ts.workouts===1?'treino':'treinos'} • ${M.formatDuration(ts.minutes)} • ${ts.protectedDays} ${ts.protectedDays===1?'dia protegido':'dias protegidos'} — toque para ver o resumo`:'';
+  }
+  const card=$('monthlySummaryCard'),select=$('monthlySummaryMonth'); if(!card||!select)return;
+  const months=M.availableMonths(acts,now);
+  card.classList.toggle('hidden',!months.length);
+  if(!months.length)return;
+  if(!months.includes(monthlySelected))monthlySelected=months[0];
+  select.replaceChildren(...months.map(key=>{const o=document.createElement('option');o.value=key;o.textContent=M.monthName(key)+' de '+key.slice(0,4);return o}));
+  select.value=monthlySelected;
+  const s=M.summarize(acts,monthlySelected,state.stepsHistory);
+  const prev=M.summarize(acts,M.shiftMonth(monthlySelected,-1),state.stepsHistory);
+  setText('monthlySummaryTitle','RESUMO DE '+s.monthName.toLocaleUpperCase('pt-BR'));
+  setText('monthlyWorkouts',String(s.workouts));
+  const delta=s.workouts-prev.workouts;
+  setText('monthlyWorkoutsDelta',!prev.workouts?'':delta>0?`↑ ${delta} vs ${prev.monthName}`:delta<0?`↓ ${-delta} vs ${prev.monthName}`:`= ${prev.monthName}`);
+  setText('monthlyMinutes',M.formatDuration(s.minutes));
+  setText('monthlyProtected',String(s.protectedDays));
+  setText('monthlyStreak',String(s.longestStreak));
+  setText('monthlyTopType',s.topType?`Mais frequente: ${activityLabels[s.topType]||s.topType} • ${s.activeDays} ${s.activeDays===1?'dia ativo':'dias ativos'} no mês`:'');
+  const steps=$('monthlySteps');
+  if(steps){steps.classList.toggle('hidden',!s.stepsDays);steps.textContent=s.stepsDays?`👟 ${s.stepsTotal.toLocaleString('pt-BR')} passos informados na Web • média de ${Math.round(s.stepsTotal/s.stepsDays).toLocaleString('pt-BR')} por dia registrado`:''}
+  const cal=$('monthlyCalendar');
+  if(cal){
+    const [y,m]=monthlySelected.split('-').map(Number);
+    const lead=new Date(y,m-1,1).getDay();
+    const cells=['D','S','T','Q','Q','S','S'].map(l=>{const e=document.createElement('b');e.textContent=l;return e});
+    for(let i=0;i<lead;i++)cells.push(document.createElement('span'));
+    for(let d=1;d<=s.daysInMonth;d++){
+      const k=monthlySelected+'-'+String(d).padStart(2,'0'),min=s.perDay[k];
+      const e=document.createElement('span');e.textContent=String(d);
+      if(min!==undefined){e.className=min>=M.GOAL_MIN?'done':'partial';e.title=Math.round(min)+' min'}
+      cells.push(e);
+    }
+    cal.replaceChildren(...cells);
+  }
+  $('monthlyHevyLink')?.classList.toggle('hidden',!s.importedCount);
+}
+$('monthlySummaryMonth')?.addEventListener('change',event=>{monthlySelected=event.target.value;renderMonthlySummary()});
 // Main shield card: today's movement summary next to the weather.
 function renderHeroContext(todayActivities,todayMinutes){
   const longest=todayActivities.slice().sort((a,b)=>(Number(b.duration)||0)-(Number(a.duration)||0))[0];

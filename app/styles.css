@@ -1034,3 +1034,15 @@ body.is-app .reminder-card [hidden]{display:none!important}
 .muted.small{font-size:.8rem}
 
 #movementWorkouts p{margin:2px 0;font-weight:700;color:var(--app-green,#58d68d)}
+
+/* Monthly Movement summary */
+.monthly-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.monthly-stats div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.monthly-stats strong{display:block;font-size:1.5rem}
+.monthly-stats span{display:block;color:var(--muted);font-size:.78rem}
+.monthly-stats small{display:block;color:#58d68d;font-weight:800;font-size:.75rem;margin-top:2px}
+.monthly-calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0;text-align:center;font-size:.8rem}
+.monthly-calendar b{color:var(--muted);font-weight:700}
+.monthly-calendar span{padding:6px 0;border-radius:50%;aspect-ratio:1;display:grid;place-items:center;color:var(--muted)}
+.monthly-calendar span.done{background:#27AE60;color:#fff;font-weight:800}
+.monthly-calendar span.partial{background:rgba(0,194,209,.35);color:#fff;font-weight:700}
