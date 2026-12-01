@@ -24,7 +24,7 @@
   <title>Escudo Fit Web</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-approved-v43.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-30">
+  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-31">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -294,6 +294,7 @@
               <div class="metric-primary"><strong id="movementCount">0</strong><span id="movementCountLabel">atividades registradas hoje</span></div>
               <p id="movementHint">Registre sua primeira atividade do dia.</p>
               <div id="movementWorkouts" class="device-steps hidden"></div>
+              <p id="movementMonthTeaser" class="device-steps hidden"></p>
               <p id="movementDeviceSteps" class="device-steps hidden"></p>
               <div class="app-progress green"><i id="stepsBar"></i></div>
             </article>
@@ -441,6 +442,22 @@
               <div class="metric-primary"><strong id="activityCount">0</strong><span> atividades hoje</span></div>
               <p id="activityHint">Registre uma atividade para proteger este escudo.</p>
             </div>
+          </article>
+
+          <article id="monthlySummaryCard" class="screen-card hidden">
+            <div class="section-title green"><span>📊</span><b id="monthlySummaryTitle">RESUMO DO MÊS</b></div>
+            <label class="app-field">Mês<select id="monthlySummaryMonth"></select></label>
+            <div class="monthly-stats">
+              <div><strong id="monthlyWorkouts">0</strong><span>treinos</span><small id="monthlyWorkoutsDelta"></small></div>
+              <div><strong id="monthlyMinutes">0 min</strong><span>de movimento</span></div>
+              <div><strong id="monthlyProtected">0</strong><span>dias com escudo protegido</span></div>
+              <div><strong id="monthlyStreak">0</strong><span>dias seguidos (maior sequência)</span></div>
+            </div>
+            <p id="monthlyTopType" class="muted"></p>
+            <p id="monthlySteps" class="muted hidden"></p>
+            <div id="monthlyCalendar" class="monthly-calendar" aria-label="Dias com atividade no mês"></div>
+            <p class="muted small">🟢 30 min ou mais • 🔵 atividade com menos de 30 min. Treinos do Hevy entram pelo Health Connect (tipo e duração).</p>
+            <a id="monthlyHevyLink" class="button button-outline full-width hidden" href="https://hevy.com/" target="_blank" rel="noopener noreferrer">Ver cargas e recordes no Hevy</a>
           </article>
 
           <article class="screen-card">
@@ -771,7 +788,8 @@
   <script src="./history-backup-bridge.js?v=web-v43-sync-recovery-32" defer></script>
   <script src="./body-map.js?v=web-v43-sync-recovery-20" defer></script>
   <script src="./web-reminders.js?v=web-v43-sync-recovery-21" defer></script>
-  <script src="./app.js?v=web-v43-sync-recovery-37" defer></script>
+  <script src="./monthly-summary.js?v=web-v43-sync-recovery-1" defer></script>
+  <script src="./app.js?v=web-v43-sync-recovery-38" defer></script>
 </body>
 </html>
 
