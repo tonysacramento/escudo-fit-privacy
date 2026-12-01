@@ -86,3 +86,60 @@ test('Movement screen shows the summary from synced history and the home card te
     }else assert.ok(teaser.classList.contains('hidden'));
   }finally{w.close()}
 });
+
+test('water, nutrition and applications month summaries follow each shield rule',()=>{
+  const w=M.summarizeWater([{date:'2026-11-01',consumedMl:2500},{date:'2026-11-02',consumedMl:2450},{date:'2026-11-05',consumedMl:1200},{date:'2026-10-31',consumedMl:3000}],'2026-11',()=>2450);
+  assert.equal(w.sum,6150);assert.equal(w.activeDays,3);assert.equal(w.protectedDays,2);assert.equal(w.longestStreak,2);
+  assert.equal(M.summarizeWater([{date:'2026-11-01',consumedMl:2500}],'2026-11',()=>0).protectedDays,0,'no weight, no goal, no protected day');
+  const meal=p=>({proteinG:p});
+  const n=M.summarizeNutrition([{date:'2026-11-03',meals:[1,2,3,4,5].map(()=>meal(20))},{date:'2026-11-04',meals:[meal(30),meal(10)]},{date:'2026-11-06',meals:[]}],'2026-11');
+  assert.equal(n.meals,7);assert.equal(n.protein,140);assert.equal(n.activeDays,2);assert.equal(n.protectedDays,1);assert.equal(n.proteinAverage,70);
+  const a=M.summarizeApplications([{scheduledDateIso:'2026-11-07',site:'Abdômen esquerdo'},{scheduledDateIso:'2026-11-14',site:'Abdômen esquerdo'},{at:'2026-11-21T12:00:00',site:'Coxa direita'},{scheduledDateIso:'2026-10-31'}],'2026-11');
+  assert.equal(a.count,3);assert.equal(a.protectedDays,3);assert.equal(a.topSite,'Abdômen esquerdo');
+});
+
+test('Hydration, Nutrition and Applications screens show their own month summary',async()=>{
+  const html=readFileSync('app/index.html','utf8');
+  const files=['app/history-sync-contract.js','app/history-backup-bridge.js','app/web-reminders.js','app/monthly-summary.js','app/app.js'].map(f=>readFileSync(f,'utf8'));
+  const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
+  const w=dom.window; w.scrollTo=()=>{}; w.HTMLElement.prototype.scrollIntoView=()=>{};
+  w.localStorage.setItem('escudofit_web_auth_v1',JSON.stringify({user:{id:'qa',email:'qa@example.invalid',name:'QA'},access_token:'t',refresh_token:'r',entitlement:{mode:'VIP_LIFETIME'}}));
+  const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1);
+  const key=prev.getFullYear()+'-'+String(prev.getMonth()+1).padStart(2,'0');
+  const date=d=>key+'-'+String(d).padStart(2,'0');
+  const ms=d=>new Date(prev.getFullYear(),prev.getMonth(),d,12).getTime();
+  const history={
+    weights:[{id:'w1',weightKg:70,timestampMs:ms(1)-86400000}], // goal 2450 ml
+    water:[{date:date(2),consumedMl:2500,updatedAtMs:ms(2)},{date:date(3),consumedMl:1000,updatedAtMs:ms(3)}],
+    nutrition:[{date:date(4),updatedAtMs:ms(4),meals:[1,2,3,4,5].map(i=>({id:'n'+i,mealType:'LUNCH',proteinG:20,timestampMs:ms(4)+i}))}],
+    applications:[{id:'a1',applicationSite:'ABDOMEN_LEFT',appliedAtMs:ms(7),scheduledDateIso:date(7)}],
+  };
+  w.fetch=async(url)=>{
+    const u=String(url);let d={};
+    if(u.endsWith('/entitlement/me'))d={mode:'VIP_LIFETIME'};
+    else if(u.endsWith('/me'))d={user:{id:'qa',email:'qa@example.invalid',name:'QA'}};
+    else if(u.endsWith('/history'))d=history;
+    else if(u.endsWith('/history/backup'))d={revision:0,entries:[]};
+    return {ok:true,status:200,json:async()=>d};
+  };
+  for(const c of files)w.eval(c);
+  await new Promise(r=>setTimeout(r,150));
+  const get=id=>w.document.getElementById(id);
+  try{
+    const water=get('waterMonthlyCard');
+    assert.ok(!water.classList.contains('hidden'));
+    assert.match(water.textContent,/3,5 Lde água no mês/);
+    assert.equal(water.querySelectorAll('.monthly-calendar span.done').length,1);
+    assert.equal(water.querySelectorAll('.monthly-calendar span.partial').length,1);
+    const nut=get('nutritionMonthlyCard');
+    assert.match(nut.textContent,/5refeições registradas/);
+    assert.match(nut.textContent,/20 g de proteína|100 g de proteína no mês/);
+    assert.equal(nut.querySelectorAll('.monthly-calendar span.done').length,1);
+    const app=get('applicationMonthlyCard');
+    assert.match(app.textContent,/1aplicação confirmada/);
+    assert.ok(!/semaglut|tirzepat|ozempic|mounjaro/i.test(app.textContent),'no medication names');
+    const teaser=get('waterMonthTeaser');
+    if(now.getDate()<=7)assert.match(teaser.textContent,/3,5 L • 1 dia com meta/);
+    else assert.ok(teaser.classList.contains('hidden'));
+  }finally{w.close()}
+});

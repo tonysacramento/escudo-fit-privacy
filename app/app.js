@@ -513,6 +513,7 @@ function renderApp(){
   renderHeroContext(todayActivities,todayMinutes);
   renderMovementWorkouts(todayActivities);
   renderMonthlySummary();
+  renderShieldMonthlies();
   renderDeviceSteps(today);
   if($('activityHistory'))$('activityHistory').innerHTML=todayActivities
     .sort((a,b)=>new Date(b.at)-new Date(a.at))
@@ -1768,6 +1769,82 @@ function renderMonthlySummary(now=new Date()){
   $('monthlyHevyLink')?.classList.toggle('hidden',!s.importedCount);
 }
 $('monthlySummaryMonth')?.addEventListener('change',event=>{monthlySelected=event.target.value;renderMonthlySummary()});
+// Same monthly summary for the other shields (owner request, 01/12): Hydration, Nutrition, Applications.
+const shieldMonthSelected={};
+function waterGoalForDay(date){
+  const end=new Date(date+'T23:59:59').getTime();
+  const list=(Array.isArray(state.weights)?state.weights:[]).filter(w=>Number(w?.value)>0)
+    .map(w=>({v:Number(w.value),t:new Date(w.at).getTime()})).filter(w=>Number.isFinite(w.t)).sort((x,y)=>y.t-x.t);
+  const known=list.find(w=>w.t<=end)||list[list.length-1];
+  return known?waterGoalFromWeight(known.v):0;
+}
+function shieldMonthlyConfigs(){
+  const M=window.EscudoMonthlySummary;
+  const fmtMl=ml=>ml>=1000?(ml/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' L':Math.round(ml)+' ml';
+  const plural=(n,one,many)=>n+' '+(n===1?one:many);
+  return [
+    {key:'water',card:'waterMonthlyCard',teaser:'waterMonthTeaser',icon:'💧',color:'cyan',
+      dates:()=>(state.waterHistory||[]).filter(e=>Number(e?.consumedMl)>0).map(e=>e.date),
+      summarize:m=>M.summarizeWater(state.waterHistory,m,waterGoalForDay),
+      stats:s=>[[fmtMl(s.sum),'de água no mês'],[fmtMl(s.average),'média por dia registrado'],[String(s.protectedDays),'dias com meta batida'],[String(s.longestStreak),'dias seguidos (maior sequência)']],
+      line:s=>`${plural(s.activeDays,'dia','dias')} com água registrada no mês`,
+      legend:'🟢 meta do dia batida • 🔵 água registrada abaixo da meta. A meta usa o peso registrado na época.',
+      teaserText:s=>`📊 Seu ${s.monthName}: ${fmtMl(s.sum)} • ${plural(s.protectedDays,'dia com meta','dias com meta')} — toque para ver o resumo`,
+      compare:(s,p)=>[s.protectedDays-p.protectedDays,'dias com meta']},
+    {key:'nutrition',card:'nutritionMonthlyCard',teaser:'nutritionMonthTeaser',icon:'🍽️',color:'gold',
+      dates:()=>(state.nutritionHistory||[]).filter(d=>Array.isArray(d?.meals)&&d.meals.length).map(d=>d.date),
+      summarize:m=>M.summarizeNutrition(state.nutritionHistory,m),
+      stats:s=>[[String(s.meals),'refeições registradas'],[Math.round(s.proteinAverage)+' g','proteína média por dia'],[String(s.protectedDays),'dias com 5 refeições'],[String(s.longestStreak),'dias seguidos (maior sequência)']],
+      line:s=>`${plural(s.activeDays,'dia','dias')} com refeições registradas • ${Math.round(s.protein).toLocaleString('pt-BR')} g de proteína no mês`,
+      legend:'🟢 5 refeições no dia • 🔵 menos de 5 refeições registradas.',
+      teaserText:s=>`📊 Seu ${s.monthName}: ${plural(s.meals,'refeição','refeições')} • ${plural(s.protectedDays,'dia completo','dias completos')} — toque para ver o resumo`,
+      compare:(s,p)=>[s.meals-p.meals,'refeições']},
+    {key:'applications',card:'applicationMonthlyCard',teaser:'applicationMonthTeaser',icon:'📅',color:'gold',
+      dates:()=>(state.applications||[]).map(a=>a?.scheduledDateIso||(a?.at?localDayKey(a.at):'')),
+      summarize:m=>M.summarizeApplications(state.applications,m),
+      stats:s=>[[String(s.count),s.count===1?'aplicação confirmada':'aplicações confirmadas'],[String(s.activeDays),'dias com aplicação']],
+      line:s=>s.topSite?`Local mais usado: ${s.topSite}`:'',
+      legend:'🟢 dia com aplicação confirmada.',
+      teaserText:s=>`📊 Seu ${s.monthName}: ${plural(s.count,'aplicação confirmada','aplicações confirmadas')} — toque para ver o resumo`,
+      compare:(s,p)=>[s.count-p.count,'aplicações']},
+  ];
+}
+function renderShieldMonthlies(now=new Date()){
+  const M=window.EscudoMonthlySummary; if(!M)return;
+  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+  for(const cfg of shieldMonthlyConfigs()){
+    const tm=M.teaserMonth(now),teaser=$(cfg.teaser);
+    if(teaser){
+      const ts=tm?cfg.summarize(tm):null,show=!!(ts&&ts.activeDays);
+      teaser.classList.toggle('hidden',!show);teaser.textContent=show?cfg.teaserText(ts):'';
+    }
+    const card=$(cfg.card); if(!card)continue;
+    const months=M.monthsFromDates(cfg.dates(),now);
+    card.classList.toggle('hidden',!months.length);
+    if(!months.length){card.replaceChildren();continue}
+    if(!months.includes(shieldMonthSelected[cfg.key]))shieldMonthSelected[cfg.key]=months[0];
+    const month=shieldMonthSelected[cfg.key];
+    const s=cfg.summarize(month),p=cfg.summarize(M.shiftMonth(month,-1));
+    const title=make('div','section-title '+cfg.color);title.append(make('span','',cfg.icon),make('b','','RESUMO DE '+s.monthName.toLocaleUpperCase('pt-BR')));
+    const label=make('label','app-field','Mês');const select=make('select');select.setAttribute('aria-label','Mês do resumo');
+    for(const k of months){const o=make('option','',M.monthName(k)+' de '+k.slice(0,4));o.value=k;select.append(o)}
+    select.value=month;select.addEventListener('change',e=>{shieldMonthSelected[cfg.key]=e.target.value;renderShieldMonthlies()});
+    label.append(select);
+    const stats=make('div','monthly-stats');
+    cfg.stats(s).forEach(([value,text],i)=>{
+      const box=make('div');box.append(make('strong','',value),make('span','',text));
+      if(i===0&&p.activeDays){const [d,unit]=cfg.compare(s,p);box.append(make('small','',d>0?`↑ ${d} ${unit} vs ${p.monthName}`:d<0?`↓ ${-d} ${unit} vs ${p.monthName}`:`= ${p.monthName}`))}
+      stats.append(box);
+    });
+    const cal=make('div','monthly-calendar');cal.setAttribute('aria-label','Dias com registro no mês');
+    for(const l of ['D','S','T','Q','Q','S','S'])cal.append(make('b','',l));
+    const [y,m]=month.split('-').map(Number);
+    for(let i=0;i<new Date(y,m-1,1).getDay();i++)cal.append(make('span'));
+    for(let d=1;d<=s.daysInMonth;d++){const e=s.days[month+'-'+String(d).padStart(2,'0')];cal.append(make('span',e?(e.protected?'done':'partial'):'',String(d)))}
+    const line=cfg.line(s);
+    card.replaceChildren(title,label,stats,...(line?[make('p','muted',line)]:[]),cal,make('p','muted small',cfg.legend));
+  }
+}
 // Main shield card: today's movement summary next to the weather.
 function renderHeroContext(todayActivities,todayMinutes){
   const longest=todayActivities.slice().sort((a,b)=>(Number(b.duration)||0)-(Number(a.duration)||0))[0];

@@ -61,5 +61,66 @@
     return [...keys].sort().reverse().slice(0,limit);
   }
 
-  root.EscudoMonthlySummary=Object.freeze({summarize,teaserMonth,availableMonths,shiftMonth,monthKeyOf,monthName,formatDuration,GOAL_MIN});
+
+  // Generic day-based summary for the other shields (owner request, 01/12): one value per day and
+  // whether that day protected the shield. `days` is {'YYYY-MM-DD': {value, protected}}.
+  function summarizeDays(days,monthKey){
+    const total=daysInMonth(monthKey);
+    let streak=0,best=0,protectedDays=0,activeDays=0,sum=0;
+    for(let d=1;d<=total;d++){
+      const k=monthKey+'-'+pad(d),e=days[k];
+      if(e){activeDays++;sum+=Number(e.value)||0}
+      if(e&&e.protected){protectedDays++;streak++;best=Math.max(best,streak)}else streak=0;
+    }
+    return {monthKey,monthName:monthName(monthKey),daysInMonth:total,activeDays,protectedDays,longestStreak:best,sum,
+      average:activeDays?sum/activeDays:0,days};
+  }
+  const inMonth=(date,monthKey)=>String(date||'').startsWith(monthKey+'-');
+
+  // Water: a day protects the shield when consumed >= goal for that day (goal from the weight known then).
+  function summarizeWater(waterHistory,monthKey,goalForDay){
+    const days={};
+    for(const e of Array.isArray(waterHistory)?waterHistory:[]){
+      const ml=Number(e?.consumedMl);if(!inMonth(e?.date,monthKey)||!(ml>0))continue;
+      const goal=Number(goalForDay?.(e.date))||0;
+      days[e.date]={value:ml,protected:goal>0&&ml>=goal,goal};
+    }
+    return {...summarizeDays(days,monthKey),kind:'water'};
+  }
+
+  // Nutrition: a day protects the shield with 5 meals (same rule as the app). Value = meals; protein summed.
+  function summarizeNutrition(nutritionHistory,monthKey){
+    const days={};let meals=0,protein=0;
+    for(const day of Array.isArray(nutritionHistory)?nutritionHistory:[]){
+      const list=Array.isArray(day?.meals)?day.meals:[];
+      if(!inMonth(day?.date,monthKey)||!list.length)continue;
+      const p=list.reduce((t,m)=>t+(Number(m?.proteinG)||0),0);
+      meals+=list.length;protein+=p;
+      days[day.date]={value:list.length,protected:list.length>=5,protein:p};
+    }
+    const s=summarizeDays(days,monthKey);
+    return {...s,kind:'nutrition',meals,protein,proteinAverage:s.activeDays?protein/s.activeDays:0};
+  }
+
+  // Applications: each confirmed application day protects the shield. Only dates and sites; no medication names.
+  function summarizeApplications(applications,monthKey){
+    const days={};const sites={};let count=0;
+    for(const a of Array.isArray(applications)?applications:[]){
+      const date=/^\d{4}-\d{2}-\d{2}$/.test(String(a?.scheduledDateIso||''))?a.scheduledDateIso:(a?.at?dayKey(new Date(a.at)):'');
+      if(!inMonth(date,monthKey))continue;
+      count++;days[date]={value:(days[date]?.value||0)+1,protected:true};
+      if(a?.site)sites[a.site]=(sites[a.site]||0)+1;
+    }
+    const topSite=Object.entries(sites).sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0]))[0]?.[0]||null;
+    return {...summarizeDays(days,monthKey),kind:'applications',count,topSite};
+  }
+
+  // Months (newest first, excluding the current one) that have any of the given dates.
+  function monthsFromDates(dates,now=new Date(),limit=6){
+    const current=monthKeyOf(now);
+    const keys=new Set((dates||[]).map(d=>String(d||'').slice(0,7)).filter(k=>/^\d{4}-\d{2}$/.test(k)&&k<current));
+    return [...keys].sort().reverse().slice(0,limit);
+  }
+
+  root.EscudoMonthlySummary=Object.freeze({summarize,summarizeDays,summarizeWater,summarizeNutrition,summarizeApplications,monthsFromDates,teaserMonth,availableMonths,shiftMonth,monthKeyOf,monthName,formatDuration,GOAL_MIN});
 })(typeof window!=='undefined'?window:globalThis);

@@ -24,7 +24,7 @@
   <title>Escudo Fit Web</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-approved-v43.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-31">
+  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-32">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -279,6 +279,7 @@
               </div>
               <div class="metric-primary"><strong id="waterMl">0 ml</strong><span> / <span id="waterGoalLabel">Meta indisponível</span></span></div>
               <p id="waterRemaining">Registre sua hidratação de hoje.</p>
+              <p id="waterMonthTeaser" class="device-steps hidden"></p>
               <div class="app-progress cyan"><i id="waterBar"></i></div>
             </article>
             <article class="screen-card shield-card tappable" data-view-link="activities" role="button" tabindex="0" aria-label="Abrir movimento">
@@ -311,6 +312,7 @@
               <div class="metric-primary"><strong id="nutritionCount">0 de 5</strong><span id="nutritionSummary">refeições • Proteína 0 g</span></div>
               <div class="app-progress gold"><i id="proteinBar"></i></div>
               <p id="nutritionHint">Registre suas refeições de hoje.</p>
+              <p id="nutritionMonthTeaser" class="device-steps hidden"></p>
             </article>
             <article id="medicationDashboardCard" class="screen-card shield-card medication-card tappable" data-view-link="applications" role="button" tabindex="0" aria-label="Abrir aplicações">
               <div class="shield-card-top">
@@ -323,6 +325,7 @@
                 </div>
               </div>
               <div class="medication-summary"><strong id="medicationLabel">Consultar ciclo</strong><p id="medicationHint">Toque para consultar seu ciclo e histórico.</p></div>
+              <p id="applicationMonthTeaser" class="device-steps hidden"></p>
             </article>
           </div>
 
@@ -355,6 +358,8 @@
               <p id="waterDetailRemaining">Registre sua hidratação.</p>
             </div>
           </article>
+
+          <article id="waterMonthlyCard" class="screen-card hidden"></article>
 
           <article class="screen-card">
             <div class="section-title gold"><span>🌡️</span><b>TEMPERATURA LOCAL</b></div>
@@ -392,6 +397,8 @@
               <p id="nutritionDetailProtein">Proteína: 0 g</p>
             </div>
           </article>
+
+          <article id="nutritionMonthlyCard" class="screen-card hidden"></article>
           <article class="screen-card">
             <div class="section-title gold"><span>＋</span><b>REGISTRAR REFEIÇÃO</b></div>
             <div class="app-input-grid form-section">
@@ -515,6 +522,8 @@
               <p>Os registros de aplicações são vinculados à sua Conta Google e podem ser consultados entre Android e Web.</p>
             </div>
           </article>
+
+          <article id="applicationMonthlyCard" class="screen-card hidden"></article>
 
           <article id="missedApplicationCard" class="screen-card missed-application-card" data-full-only hidden aria-labelledby="missedApplicationTitle">
             <div class="section-title gold"><span>🗓️</span><b id="missedApplicationTitle">APLICAÇÕES NÃO REGISTRADAS</b></div>
@@ -788,8 +797,8 @@
   <script src="./history-backup-bridge.js?v=web-v43-sync-recovery-32" defer></script>
   <script src="./body-map.js?v=web-v43-sync-recovery-20" defer></script>
   <script src="./web-reminders.js?v=web-v43-sync-recovery-21" defer></script>
-  <script src="./monthly-summary.js?v=web-v43-sync-recovery-1" defer></script>
-  <script src="./app.js?v=web-v43-sync-recovery-38" defer></script>
+  <script src="./monthly-summary.js?v=web-v43-sync-recovery-2" defer></script>
+  <script src="./app.js?v=web-v43-sync-recovery-39" defer></script>
 </body>
 </html>
 
