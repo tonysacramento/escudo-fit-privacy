@@ -55,3 +55,15 @@ test('card is hidden by default, never persists the key and is cached by the ser
   const ver=html.match(/app\.js\?v=([\w-]+)/)[1];
   assert.ok(sw.includes('app.js?v='+ver),'sw e index apontam para a mesma revisão do app.js');
 });
+
+test('privacy policy describes the optional Hevy connection and its deletion',()=>{
+  const policy=readFileSync(new URL('../privacy.html',import.meta.url),'utf8');
+  assert.match(policy,/id="hevy"/);
+  assert.match(policy,/chave de API do Hevy/);
+  assert.match(policy,/somente para leitura/);
+  assert.match(policy,/criptografada/);
+  assert.match(policy,/Desconectar e apagar a chave/);
+  assert.match(policy,/Cargas, séries, exercícios, notas e fotos <strong>não<\/strong>/);
+  assert.match(policy,/a chave do Hevy guardada \(se você a conectou\)/);
+  assert.match(policy,/Atualizada em 2 de dezembro de 2026/);
+});
