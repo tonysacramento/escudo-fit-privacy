@@ -381,6 +381,7 @@ function activateView(target){
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.target===target));
   document.querySelectorAll('.app-view').forEach(v=>v.classList.toggle('active',v.dataset.view===target));
   window.scrollTo({top:0,behavior:'smooth'});
+  if(target==='profile'){try{void hevyLoad()}catch{}}
 }
 
 // The first real recorded weight is the journey baseline, never merely the
@@ -1731,15 +1732,75 @@ for(const id of ['weatherEnable','heroWeatherEnable'])$(id)?.addEventListener('c
 // duration only, so the card names the channel, not the source app.
 function renderMovementWorkouts(todayActivities){
   const box=$('movementWorkouts'); if(!box)return;
-  const imported=todayActivities.filter(item=>String(item.id||'').startsWith('hc-'))
+  const imported=todayActivities.filter(item=>/^(hc|hevy)-/.test(String(item.id||'')))
     .sort((a,b)=>new Date(b.at)-new Date(a.at));
   box.classList.toggle('hidden',!imported.length);
   box.replaceChildren(...imported.slice(0,3).map(item=>{
     const p=document.createElement('p');
-    p.textContent=`🏋️ ${activityLabels[item.type]||item.type}${item.duration?' • '+Number(item.duration)+' min':''} • ${new Date(item.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} • via Health Connect`;
+    p.textContent=`🏋️ ${activityLabels[item.type]||item.type}${item.duration?' • '+Number(item.duration)+' min':''} • ${new Date(item.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} • via ${window.EscudoHevyLink?.importedSource(item.id)||'Health Connect'}`;
     return p;
   }));
 }
+// Hevy link (owner request, 02/12): the user pastes their own Hevy API key (Hevy Pro); the server keeps it encrypted and
+// imports recent workouts (type, date, duration) as Movement. The card stays hidden until the server answers that the
+// integration is enabled. The key is never stored in the browser.
+const hevyUi={status:null,busy:false};
+function hevySet(text){const e=$('hevyStatus');if(e)e.textContent=text||''}
+function hevyRender(){
+  const L=window.EscudoHevyLink,card=$('hevyCard');if(!L||!card)return;
+  const st=hevyUi.status;
+  // Plano gratuito não vê a opção: o cartão só aparece para plano pago, vitalício ou teste ativo.
+  const locked=st?.allowed===false;
+  card.classList.toggle('hidden',!st||locked);
+  $('hevyConnectBox')?.classList.toggle('hidden',!!st?.connected||locked);
+  $('hevyConnectedBox')?.classList.toggle('hidden',!st?.connected||locked);
+  $('hevyIntro')?.classList.toggle('hidden',!!st?.connected&&!locked);
+  if(st)hevySet(L.statusText(st));
+}
+async function hevyCall(path,options){
+  const res=await authenticatedFetch(path,options);
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok){const e=new Error(data?.code||'HEVY_FAILED');e.code=data?.code;e.status=res.status;throw e}
+  return data;
+}
+async function hevyLoad(){
+  if(!auth?.access_token||!window.EscudoHevyLink)return;
+  try{hevyUi.status=await hevyCall('/hevy');hevyRender()}
+  catch{hevyUi.status=null;hevyRender()} // 503 (disabled) or offline: card stays hidden
+}
+async function hevyRun(label,job){
+  if(hevyUi.busy)return;hevyUi.busy=true;hevySet(label);
+  for(const id of ['hevyConnectButton','hevySyncButton','hevyDisconnectButton'])$(id)?.setAttribute('disabled','');
+  try{await job()}catch(error){hevySet(window.EscudoHevyLink.errorText(error?.code))}
+  finally{hevyUi.busy=false;for(const id of ['hevyConnectButton','hevySyncButton','hevyDisconnectButton'])$(id)?.removeAttribute('disabled')}
+}
+async function hevyRefreshMovement(){
+  try{await hydrateAccountHistory({silent:true})}catch{}
+}
+$('hevyConnectButton')?.addEventListener('click',()=>{
+  const L=window.EscudoHevyLink,input=$('hevyKeyInput'),key=String(input?.value||'').trim();
+  if(!L.isKey(key)){hevySet(L.errorText('HEVY_KEY_INVALID'));return}
+  if(!$('hevyConsent')?.checked){hevySet('Marque a autorização para conectar.');return}
+  hevyRun('Conectando ao Hevy…',async()=>{
+    hevyUi.status=await hevyCall('/hevy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({apiKey:key})});
+    input.value='';
+    hevyRender();
+    const r=await hevyCall('/hevy/sync',{method:'POST'});
+    hevyUi.status=r;hevyRender();
+    await hevyRefreshMovement();
+    toast('Hevy conectado');
+  });
+});
+$('hevySyncButton')?.addEventListener('click',()=>hevyRun('Sincronizando…',async()=>{
+  const r=await hevyCall('/hevy/sync',{method:'POST'});
+  hevyUi.status=r;hevyRender();
+  if(r.skipped==='TOO_SOON')hevySet('Já sincronizado há pouco. Tente de novo em alguns minutos.');
+  else{await hevyRefreshMovement();hevySet((r.imported?r.imported+' treino(s) importado(s). ':'Nenhum treino novo. ')+window.EscudoHevyLink.statusText(r))}
+}));
+$('hevyDisconnectButton')?.addEventListener('click',()=>{
+  if(!confirm('Desconectar o Hevy e apagar a chave guardada? Os treinos já importados continuam no histórico.'))return;
+  hevyRun('Desconectando…',async()=>{await hevyCall('/hevy',{method:'DELETE'});hevyUi.status={connected:false};hevyRender();toast('Hevy desconectado')});
+});
 // Monthly Movement summary (owner request, 01/12): last month's workouts on the home card during the
 // first 7 days of a month, and a full summary (any of the last 6 months) on the Movement screen.
 let monthlySelected='';

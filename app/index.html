@@ -670,6 +670,22 @@
             <a id="downloadAndroidFull" class="quick-access-button gold hidden" href="https://github.com/tonysacramento/escudo-fit-privacy/releases/download/v46-full-qa/escudo-fit-v46-full.apk" target="_blank" rel="noopener">Baixar Escudo Fit para Android</a>
           </article>
 
+          <article class="screen-card hidden" id="hevyCard">
+            <div class="section-title cyan"><span>🏋️</span><b>HEVY</b></div>
+            <p class="muted" id="hevyIntro">Traga seus treinos do Hevy para o escudo de Movimento, no iPhone, no Android e na Web. Exige o plano Hevy Pro.</p>
+            <div id="hevyConnectBox">
+              <label class="app-field">Chave de API do Hevy<input id="hevyKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+              <p class="muted small">Gere a chave em <a href="https://developers.hevy.com/api-key" target="_blank" rel="noopener noreferrer">developers.hevy.com</a>. O Hevy avisa que essa chave também permite alterar seus dados lá; o Escudo Fit só lê a data e a duração dos treinos, guarda a chave criptografada e você pode desconectar e apagá-la a qualquer momento. Cargas, séries e recordes continuam só no Hevy.</p>
+              <label class="app-field"><span><input id="hevyConsent" type="checkbox"> Autorizo o Escudo Fit a ler meus treinos do Hevy com essa chave.</span></label>
+              <button id="hevyConnectButton" class="quick-access-button" type="button">CONECTAR HEVY</button>
+            </div>
+            <div id="hevyConnectedBox" class="hidden">
+              <button id="hevySyncButton" class="quick-access-button" type="button">SINCRONIZAR AGORA</button>
+              <button id="hevyDisconnectButton" class="quick-access-button" type="button">DESCONECTAR E APAGAR A CHAVE</button>
+            </div>
+            <p class="muted small" id="hevyStatus" role="status" aria-live="polite"></p>
+          </article>
+
           <article class="screen-card">
             <div class="section-title cyan"><b>DADOS PESSOAIS</b></div>
             <label class="app-field">Nome<input id="profileName" type="text" maxlength="60" placeholder="Seu nome"></label>
@@ -798,7 +814,8 @@
   <script src="./body-map.js?v=web-v43-sync-recovery-20" defer></script>
   <script src="./web-reminders.js?v=web-v43-sync-recovery-21" defer></script>
   <script src="./monthly-summary.js?v=web-v43-sync-recovery-2" defer></script>
-  <script src="./app.js?v=web-v43-sync-recovery-41" defer></script>
+  <script src="./hevy-link.js?v=web-hevy-2" defer></script>
+  <script src="./app.js?v=web-v43-sync-recovery-43" defer></script>
 </body>
 </html>
 
