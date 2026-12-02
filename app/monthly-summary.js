@@ -30,7 +30,7 @@
       const day=activityDay(item),min=minutesOf(item);
       perDay[day]=(perDay[day]||0)+min;minutes+=min;
       if(item?.type)types[item.type]=(types[item.type]||0)+1;
-      if(String(item?.id||'').startsWith('hc-'))imported++;
+      if(/^(hc|hevy)-/.test(String(item?.id||'')))imported++;
     }
     const total=daysInMonth(monthKey);
     let streak=0,best=0,protectedDays=0;
