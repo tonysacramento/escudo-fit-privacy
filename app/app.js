@@ -1727,7 +1727,7 @@ async function loadWeather(force=false){
 function enableWeather(){weatherStore.enable();loadWeather(true)}
 for(const id of ['weatherEnable','heroWeatherEnable'])$(id)?.addEventListener('click',enableWeather);
 // Movement card (owner request, 26/11): today's workouts brought from the phone. The Android app
-// imports them from Health Connect (Hevy, Strava…) with ids "hc-…"; the account keeps type and
+// imports them from Health Connect (Hevy, Samsung Health…) with ids "hc-…"; the account keeps type and
 // duration only, so the card names the channel, not the source app.
 function renderMovementWorkouts(todayActivities){
   const box=$('movementWorkouts'); if(!box)return;
@@ -1736,7 +1736,7 @@ function renderMovementWorkouts(todayActivities){
   box.classList.toggle('hidden',!imported.length);
   box.replaceChildren(...imported.slice(0,3).map(item=>{
     const p=document.createElement('p');
-    p.textContent=`🏋️ ${activityLabels[item.type]||item.type}${item.duration?' • '+Number(item.duration)+' min':''} • ${new Date(item.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} • Hevy / Health Connect`;
+    p.textContent=`🏋️ ${activityLabels[item.type]||item.type}${item.duration?' • '+Number(item.duration)+' min':''} • ${new Date(item.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} • via Health Connect`;
     return p;
   }));
 }

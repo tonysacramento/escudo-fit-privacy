@@ -63,9 +63,9 @@ test('Weather is opt-in, uses rounded coordinates and shows on the main card',as
   w.close();
 });
 
-test('Movement card shows workouts imported from the phone (Hevy via Health Connect)',async()=>{
+test('Movement card shows workouts imported from the phone (Hevy, Samsung Health… via Health Connect)',async()=>{
   const {w,get}=await boot({records:[['STRENGTH',45]],ids:['hc-abc']});
   assert.ok(!get('movementWorkouts').classList.contains('hidden'));
-  assert.match(get('movementWorkouts').textContent,/🏋️ Musculação • 45 min • \d\d:\d\d • Hevy \/ Health Connect/);
+  assert.match(get('movementWorkouts').textContent,/🏋️ Musculação • 45 min • \d\d:\d\d • via Health Connect/);
   w.close();
 });
