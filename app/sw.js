@@ -8,7 +8,7 @@ const ASSETS=[
   './web-reminders.js?v=web-v43-sync-recovery-21',
   './monthly-summary.js?v=web-v43-sync-recovery-2',
   './hevy-link.js?v=web-hevy-2',
-  './app.js?v=web-v43-sync-recovery-42',
+  './app.js?v=web-v43-sync-recovery-43',
   './body-map.js?v=web-v43-sync-recovery-20',
   './android-icon.svg',
   './icon-approved-v43.png',

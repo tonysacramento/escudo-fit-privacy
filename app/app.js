@@ -1749,8 +1749,9 @@ function hevySet(text){const e=$('hevyStatus');if(e)e.textContent=text||''}
 function hevyRender(){
   const L=window.EscudoHevyLink,card=$('hevyCard');if(!L||!card)return;
   const st=hevyUi.status;
-  card.classList.toggle('hidden',!st);
+  // Plano gratuito não vê a opção: o cartão só aparece para plano pago, vitalício ou teste ativo.
   const locked=st?.allowed===false;
+  card.classList.toggle('hidden',!st||locked);
   $('hevyConnectBox')?.classList.toggle('hidden',!!st?.connected||locked);
   $('hevyConnectedBox')?.classList.toggle('hidden',!st?.connected||locked);
   $('hevyIntro')?.classList.toggle('hidden',!!st?.connected&&!locked);

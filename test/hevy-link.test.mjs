@@ -34,6 +34,10 @@ test('free plan sees a locked card message',()=>{
   assert.equal(H.statusText({connected:false,allowed:true}),'Hevy não conectado.');
 });
 
+test('free plan does not see the card at all',()=>{
+  assert.match(app,/card\.classList\.toggle\('hidden',!st\|\|locked\)/);
+});
+
 test('imported workouts are labelled by their channel',()=>{
   assert.equal(H.importedSource('hevy-abc'),'Hevy');
   assert.equal(H.importedSource('hc-123'),'Health Connect');
