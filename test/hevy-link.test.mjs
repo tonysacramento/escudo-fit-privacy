@@ -46,8 +46,8 @@ test('card is hidden by default, never persists the key and is cached by the ser
   assert.match(html,/id="hevyConsent" type="checkbox"/);
   assert.ok(!/localStorage\.setItem\([^)]*[Hh]evy[^)]*[Kk]ey/.test(app),'chave nunca vai ao localStorage');
   assert.ok(!/(local|session)Storage[^;\n]*hevyKeyInput/.test(app));
-  assert.match(sw,/hevy-link\.js\?v=web-hevy-1/);
-  assert.match(html,/hevy-link\.js\?v=web-hevy-1/);
+  assert.match(sw,/hevy-link\.js\?v=web-hevy-2/);
+  assert.match(html,/hevy-link\.js\?v=web-hevy-2/);
   const ver=html.match(/app\.js\?v=([\w-]+)/)[1];
   assert.ok(sw.includes('app.js?v='+ver),'sw e index apontam para a mesma revisão do app.js');
 });
