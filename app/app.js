@@ -35,6 +35,20 @@ const ACTIVE_PROMO=PROMO_CAMPAIGNS[PROMO_CODE.trim().toUpperCase()]||null;
 
 function loadAuth(){try{return JSON.parse(localStorage.getItem(AUTH_KEY)||'null')}catch{return null}}
 function saveAuth(value){auth=value;if(value)localStorage.setItem(AUTH_KEY,JSON.stringify(value));else localStorage.removeItem(AUTH_KEY)}
+// Session kept across tabs (owner report, 01/12: "a sessão fica encerrando"). The server rotates the
+// refresh token on every renewal, so a second tab (PWA + browser, or the Instagram browser) holding the
+// old token got 401 and the app logged out. Tabs now share the newest token through localStorage.
+function storedAuthFor(userId){const v=loadAuth();return v?.user?.id&&v.user.id===userId&&v.refresh_token?v:null}
+function adoptNewerStoredAuth(session){
+  const stored=storedAuthFor(session?.user?.id);
+  if(!stored||stored.refresh_token===session.refresh_token)return false;
+  auth=stored;return true;
+}
+window.addEventListener('storage',event=>{
+  if(event.key!==AUTH_KEY||!auth?.user)return;
+  const next=loadAuth();
+  if(next?.user?.id===auth.user.id&&next.refresh_token)auth={...auth,...next};
+});
 function dataKey(){return DATA_PREFIX+(auth?.user?.id||'guest')}
 function loadState(){try{return {...defaults,...JSON.parse(localStorage.getItem(dataKey())||'{}')}}catch{return {...defaults,activities:[],applications:[],weights:[],measurements:{},measurementHistory:[],nutritionHistory:[],treatment:null,profile:{name:''}}}}
 function saveState(){state.updatedAt=new Date().toISOString();localStorage.setItem(dataKey(),JSON.stringify(state))}
@@ -1187,11 +1201,16 @@ function refreshSession(){
   const session=auth;
   if(!session?.refresh_token)return Promise.resolve(false);
   if(refreshFlight?.session===session)return refreshFlight.promise;
-  const promise=(async()=>{
+  const renew=async()=>{
+    // Another tab may already have renewed: use its token instead of sending the old one.
+    if(adoptNewerStoredAuth(session)){sessionRejected=false;return true}
     try{
       const res=await fetchJsonWithDeadline(API+'/auth/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.refresh_token})});
       if(auth!==session)return false;
-      if(res.status===401||res.status===403){sessionRejected=true;return false}
+      if(res.status===401||res.status===403){
+        if(adoptNewerStoredAuth(session)){sessionRejected=false;return true}
+        sessionRejected=true;return false;
+      }
       if(!res.ok)return false;
       const data=await res.json();
       if(auth!==session||!data.access_token)return false;
@@ -1199,7 +1218,9 @@ function refreshSession(){
       sessionRejected=false;
       return true;
     }catch{return false}
-  })();
+  };
+  // One renewal at a time across tabs when the browser supports it.
+  const promise=navigator.locks?.request?navigator.locks.request('escudofit-auth-refresh',renew):renew();
   refreshFlight={session,promise};
   void promise.finally(()=>{if(refreshFlight?.promise===promise)refreshFlight=null});
   return promise;
@@ -1228,7 +1249,7 @@ async function validateStoredSession(){
     const entitlement=await entRes.json();
     if(auth?.user?.id!==accountId)return false;
     if(!entitlement?.mode)return true;
-    saveAuth({...auth,user:me.user,entitlement});
+    saveAuth({...auth,...(storedAuthFor(accountId)||{}),user:me.user,entitlement});
     entitlementVerified=true;
     return true;
   }catch{
@@ -1706,7 +1727,7 @@ async function loadWeather(force=false){
 function enableWeather(){weatherStore.enable();loadWeather(true)}
 for(const id of ['weatherEnable','heroWeatherEnable'])$(id)?.addEventListener('click',enableWeather);
 // Movement card (owner request, 26/11): today's workouts brought from the phone. The Android app
-// imports them from Health Connect (Hevy, Strava…) with ids "hc-…"; the account keeps type and
+// imports them from Health Connect (Hevy, Samsung Health…) with ids "hc-…"; the account keeps type and
 // duration only, so the card names the channel, not the source app.
 function renderMovementWorkouts(todayActivities){
   const box=$('movementWorkouts'); if(!box)return;
@@ -1715,7 +1736,7 @@ function renderMovementWorkouts(todayActivities){
   box.classList.toggle('hidden',!imported.length);
   box.replaceChildren(...imported.slice(0,3).map(item=>{
     const p=document.createElement('p');
-    p.textContent=`🏋️ ${activityLabels[item.type]||item.type}${item.duration?' • '+Number(item.duration)+' min':''} • ${new Date(item.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} • Hevy / Health Connect`;
+    p.textContent=`🏋️ ${activityLabels[item.type]||item.type}${item.duration?' • '+Number(item.duration)+' min':''} • ${new Date(item.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} • via Health Connect`;
     return p;
   }));
 }
@@ -1970,7 +1991,7 @@ function refreshWebEntitlement(){
       const data=await res.json();
       if(!data?.mode)throw new Error('ENTITLEMENT_INVALID');
       if(auth?.user?.id!==accountId)return false;
-      saveAuth({...auth,entitlement:data});
+      saveAuth({...auth,...(storedAuthFor(accountId)||{}),entitlement:data});
       entitlementVerified=true;
       if(webAccessDecision(data).allowed){
         if(!accountUiReady)showApp();else applyExperience(); // Never overwrite unsaved form drafts on plan revalidation.
@@ -2017,7 +2038,8 @@ if('serviceWorker'in navigator){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(reloadingForWorker)return;
     reloadingForWorker=true;
-    location.reload();
+    // Let a token renewal finish first, or the renewed token would be lost on reload.
+    Promise.resolve(refreshFlight?.promise).catch(()=>{}).finally(()=>location.reload());
   });
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
