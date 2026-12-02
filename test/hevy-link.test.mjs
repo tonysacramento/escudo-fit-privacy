@@ -28,6 +28,12 @@ test('status text names last sync and problems',()=>{
   assert.equal(H.whenText(now-2*86400000,now),'há 2 d');
 });
 
+test('free plan sees a locked card message',()=>{
+  assert.match(H.statusText({connected:false,allowed:false}),/plano pago, vitalício ou teste grátis/);
+  assert.match(H.errorText('HEVY_PLAN_REQUIRED'),/plano pago/);
+  assert.equal(H.statusText({connected:false,allowed:true}),'Hevy não conectado.');
+});
+
 test('imported workouts are labelled by their channel',()=>{
   assert.equal(H.importedSource('hevy-abc'),'Hevy');
   assert.equal(H.importedSource('hc-123'),'Health Connect');

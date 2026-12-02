@@ -7,6 +7,7 @@
   const ERRORS={
     HEVY_KEY_INVALID:'Essa chave não parece ser do Hevy. Ela tem o formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.',
     HEVY_KEY_REJECTED:'O Hevy não aceitou essa chave. Gere outra em developers.hevy.com e tente de novo.',
+    HEVY_PLAN_REQUIRED:'A integração com o Hevy é para quem tem plano pago, vitalício ou teste grátis ativo.',
     HEVY_PRO_REQUIRED:'A integração exige o plano Hevy Pro.',
     HEVY_RATE_LIMITED:'O Hevy pediu para esperar um pouco. Tente de novo em alguns minutos.',
     HEVY_UNREACHABLE:'Não consegui falar com o Hevy agora. Tente de novo em alguns minutos.',
@@ -25,6 +26,7 @@
     return h<24?'há '+h+' h':'há '+Math.round(h/24)+' d';
   }
   function statusText(status,now=Date.now()){
+    if(status&&status.allowed===false)return 'Disponível para quem tem plano pago, vitalício ou teste grátis ativo.';
     if(!status||!status.connected)return 'Hevy não conectado.';
     const base='Hevy conectado • última sincronização '+whenText(status.lastSyncMs,now)+'.';
     if(status.lastStatus==='KEY_REJECTED')return base+' O Hevy recusou a chave: conecte de novo com uma chave nova.';

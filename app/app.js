@@ -1750,9 +1750,10 @@ function hevyRender(){
   const L=window.EscudoHevyLink,card=$('hevyCard');if(!L||!card)return;
   const st=hevyUi.status;
   card.classList.toggle('hidden',!st);
-  $('hevyConnectBox')?.classList.toggle('hidden',!!st?.connected);
-  $('hevyConnectedBox')?.classList.toggle('hidden',!st?.connected);
-  $('hevyIntro')?.classList.toggle('hidden',!!st?.connected);
+  const locked=st?.allowed===false;
+  $('hevyConnectBox')?.classList.toggle('hidden',!!st?.connected||locked);
+  $('hevyConnectedBox')?.classList.toggle('hidden',!st?.connected||locked);
+  $('hevyIntro')?.classList.toggle('hidden',!!st?.connected&&!locked);
   if(st)hevySet(L.statusText(st));
 }
 async function hevyCall(path,options){
