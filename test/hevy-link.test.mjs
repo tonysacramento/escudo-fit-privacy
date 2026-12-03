@@ -98,3 +98,13 @@ test('aplica o texto só quando o aparelho é conhecido e mantém o geral nos ou
   assert.doesNotThrow(()=>H.applyHint({getElementById:()=>null},{userAgent:'iPhone'}));
   assert.match(html,/id="monthlyHevyHint"/);
 });
+
+test('plano vitalício não mostra cancelamento e reembolso; os demais mostram',()=>{
+  assert.match(app,/function planShowsCancellation\(mode\)\{return String\(mode\|\|''\)\.toUpperCase\(\)!=='VIP_LIFETIME'\}/);
+  assert.match(app,/\$\('cancellationRequestLink'\)\?\.classList\.toggle\('hidden',!planShowsCancellation\(mode\)\)/);
+  assert.match(html,/id="cancellationRequestLink"[^>]*href="\.\/cancelar\/"/);
+  const fn=new Function(app.match(/function planShowsCancellation[^\n]*/)[0]+';return planShowsCancellation;')();
+  assert.equal(fn('VIP_LIFETIME'),false);
+  assert.equal(fn('vip_lifetime'),false);
+  for(const m of ['PREMIUM','TRIAL_14D','TRIAL_60D','VIP_TEMPORARY','FREE',undefined,''])assert.equal(fn(m),true);
+});
