@@ -114,6 +114,9 @@ function planLabel(mode){
   return ({FREE:'Free',TRIAL_14D:'Teste grátis',TRIAL_60D:'Teste grátis',VIP_TEMPORARY:'VIP',VIP_LIFETIME:'Vitalício',PREMIUM:'Premium'})[mode]||'Free';
 }
 
+// Vitalício é concedido pelo titular (não é compra): sem botão de cancelamento/reembolso. Premium comprado mantém o botão.
+function planShowsCancellation(mode){return String(mode||'').toUpperCase()!=='VIP_LIFETIME'}
+
 function webAccessDecision(entitlement,nowMs=Date.now()){
   const mode=String(entitlement?.mode||'FREE').toUpperCase();
   if(entitlement?.isActive===false)return {allowed:false,reason:'EXPIRED'};
@@ -215,6 +218,7 @@ function applyExperience(){
   // Keep the real entitlement visible without using it to choose the Web edition.
   setText('planBadge',planLabel(mode));
   setText('profilePlan',planLabel(mode));
+  $('cancellationRequestLink')?.classList.toggle('hidden',!planShowsCancellation(mode));
   renderInstallAction();
   return experience;
 }
