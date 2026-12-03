@@ -8,6 +8,9 @@ const { JSDOM }=require('jsdom');
 require('../app/monthly-summary.js');
 const M=globalThis.EscudoMonthlySummary;
 
+const pick=(w,sel,val)=>{sel.value=val;sel.dispatchEvent(new w.Event('change',{bubbles:true}))};
+const monthKeyOfDate=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+
 test('summary counts workouts, minutes, protected days, streak and Hevy imports for one month',()=>{
   const acts=[
     {id:'hc-1',type:'STRENGTH',duration:45,date:'2026-11-03'},
@@ -70,6 +73,8 @@ test('Movement screen shows the summary from synced history and the home card te
   const get=id=>w.document.getElementById(id);
   try{
     assert.ok(!get('monthlySummaryCard').classList.contains('hidden'));
+    assert.equal(get('monthlySummaryMonth').value,now.getDate()>=2?monthKeyOfDate(now):key,'abre no mês atual a partir do dia 2');
+    pick(w,get('monthlySummaryMonth'),key);
     assert.equal(get('monthlyWorkouts').textContent,'3');
     assert.equal(get('monthlyMinutes').textContent,'1h50');
     assert.equal(get('monthlyProtected').textContent,'2');
@@ -131,6 +136,12 @@ test('Hydration, Nutrition and Applications screens show their own month summary
   await new Promise(r=>setTimeout(r,150));
   const get=id=>w.document.getElementById(id);
   try{
+    for(const id of ['waterMonthlyCard','nutritionMonthlyCard','applicationMonthlyCard']){
+      const sel=get(id).querySelector('select');
+      assert.equal(sel.value,now.getDate()>=2?monthKeyOfDate(now):key,id+' abre no mês atual a partir do dia 2');
+      assert.match(sel.options[0].textContent,/ • atual$/);
+      pick(w,sel,key);
+    }
     const water=get('waterMonthlyCard');
     assert.ok(!water.classList.contains('hidden'));
     assert.match(water.textContent,/3,5 Lde água no mês/);
@@ -149,11 +160,14 @@ test('Hydration, Nutrition and Applications screens show their own month summary
   }finally{w.close()}
 });
 
-test('selectableMonths: mês atual sempre primeiro (em andamento) quando há qualquer registro; padrão é o último mês completo',()=>{
+test('selectableMonths: mês atual sempre primeiro (em andamento) quando há qualquer registro; padrão é o mês atual a partir do dia 2',()=>{
   const now=new Date(2026,11,3);
   const acts=[{date:'2026-11-10'},{date:'2026-09-02'}];
   assert.deepEqual(M.selectableMonths(acts,now),['2026-12','2026-11','2026-09']);
-  assert.equal(M.defaultMonth(acts,now),'2026-11');
+  assert.equal(M.defaultMonth(acts,now),'2026-12','dia 3: abre no mês atual');
+  assert.equal(M.defaultMonth(acts,new Date(2026,11,2)),'2026-12','dia 2: já abre no mês atual');
+  assert.equal(M.defaultMonth(acts,new Date(2026,11,1)),'2026-11','dia 1: ainda abre no último mês completo');
+  assert.equal(M.defaultMonth([{date:'2026-12-02'}],new Date(2026,11,1)),'2026-12','dia 1 sem mês completo: abre no atual');
   // com registro no mês atual
   assert.deepEqual(M.selectableMonths([{date:'2026-12-02'},{date:'2026-11-10'}],now),['2026-12','2026-11']);
   // só o mês atual: abre nele
@@ -175,4 +189,18 @@ test('o resumo do mês atual conta só o que já foi gravado',()=>{
   assert.equal(s.monthName,'dezembro');
   assert.equal(s.workouts,2);
   assert.equal(s.protectedDays,2);
+});
+
+test('escudos por lista de datas (água, nutrição, aplicação): mês atual na lista e abertura a partir do dia 2',()=>{
+  const dates=['2026-11-10','2026-09-02'];
+  assert.deepEqual(M.selectableFromDates(dates,new Date(2026,11,3)),['2026-12','2026-11','2026-09']);
+  assert.deepEqual(M.selectableFromDates(['2026-12-01'],new Date(2026,11,3)),['2026-12']);
+  assert.deepEqual(M.selectableFromDates([],new Date(2026,11,3)),[]);
+  assert.deepEqual(M.selectableFromDates(null,new Date(2026,11,3)),[]);
+  assert.equal(M.defaultFromDates(dates,new Date(2026,11,3)),'2026-12');
+  assert.equal(M.defaultFromDates(dates,new Date(2026,11,2)),'2026-12');
+  assert.equal(M.defaultFromDates(dates,new Date(2026,11,1)),'2026-11');
+  assert.equal(M.defaultFromDates(['2026-12-01'],new Date(2026,11,1)),'2026-12');
+  // monthsFromDates segue sem o mês atual (usado pelo teaser)
+  assert.deepEqual(M.monthsFromDates(['2026-12-01','2026-11-10'],new Date(2026,11,3)),['2026-11']);
 });
