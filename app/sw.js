@@ -1,4 +1,4 @@
-const CACHE='escudo-fit-web-v58-month-2';
+const CACHE='escudo-fit-web-v59-month-3';
 const ASSETS=[
   './',
   './index.html',
@@ -6,9 +6,9 @@ const ASSETS=[
   './history-sync-contract.js?v=web-v43-sync-recovery-31',
   './history-backup-bridge.js?v=web-v43-sync-recovery-32',
   './web-reminders.js?v=web-v43-sync-recovery-21',
-  './monthly-summary.js?v=web-v43-sync-recovery-3',
+  './monthly-summary.js?v=web-v43-sync-recovery-4',
   './hevy-link.js?v=web-hevy-3',
-  './app.js?v=web-v43-sync-recovery-45',
+  './app.js?v=web-v43-sync-recovery-46',
   './body-map.js?v=web-v43-sync-recovery-20',
   './android-icon.svg',
   './icon-approved-v43.png',

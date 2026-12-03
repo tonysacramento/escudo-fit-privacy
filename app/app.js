@@ -1905,15 +1905,15 @@ function renderShieldMonthlies(now=new Date()){
       teaser.classList.toggle('hidden',!show);teaser.textContent=show?cfg.teaserText(ts):'';
     }
     const card=$(cfg.card); if(!card)continue;
-    const months=M.monthsFromDates(cfg.dates(),now);
+    const months=M.selectableFromDates(cfg.dates(),now),currentMonth=M.monthKeyOf(now);
     card.classList.toggle('hidden',!months.length);
     if(!months.length){card.replaceChildren();continue}
-    if(!months.includes(shieldMonthSelected[cfg.key]))shieldMonthSelected[cfg.key]=months[0];
+    if(!months.includes(shieldMonthSelected[cfg.key]))shieldMonthSelected[cfg.key]=M.defaultFromDates(cfg.dates(),now);
     const month=shieldMonthSelected[cfg.key];
     const s=cfg.summarize(month),p=cfg.summarize(M.shiftMonth(month,-1));
     const title=make('div','section-title '+cfg.color);title.append(make('span','',cfg.icon),make('b','','RESUMO DE '+s.monthName.toLocaleUpperCase('pt-BR')));
     const label=make('label','app-field','Mês');const select=make('select');select.setAttribute('aria-label','Mês do resumo');
-    for(const k of months){const o=make('option','',M.monthName(k)+' de '+k.slice(0,4));o.value=k;select.append(o)}
+    for(const k of months){const o=make('option','',M.monthName(k)+' de '+k.slice(0,4)+(k===currentMonth?' • atual':''));o.value=k;select.append(o)}
     select.value=month;select.addEventListener('change',e=>{shieldMonthSelected[cfg.key]=e.target.value;renderShieldMonthlies()});
     label.append(select);
     const stats=make('div','monthly-stats');
