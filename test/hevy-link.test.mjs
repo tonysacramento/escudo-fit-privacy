@@ -50,8 +50,8 @@ test('card is hidden by default, never persists the key and is cached by the ser
   assert.match(html,/id="hevyConsent" type="checkbox"/);
   assert.ok(!/localStorage\.setItem\([^)]*[Hh]evy[^)]*[Kk]ey/.test(app),'chave nunca vai ao localStorage');
   assert.ok(!/(local|session)Storage[^;\n]*hevyKeyInput/.test(app));
-  assert.match(sw,/hevy-link\.js\?v=web-hevy-2/);
-  assert.match(html,/hevy-link\.js\?v=web-hevy-2/);
+  assert.match(sw,/hevy-link\.js\?v=web-hevy-3/);
+  assert.match(html,/hevy-link\.js\?v=web-hevy-3/);
   const ver=html.match(/app\.js\?v=([\w-]+)/)[1];
   assert.ok(sw.includes('app.js?v='+ver),'sw e index apontam para a mesma revisão do app.js');
 });
@@ -66,4 +66,35 @@ test('privacy policy describes the optional Hevy connection and its deletion',()
   assert.match(policy,/Cargas, séries, exercícios, notas e fotos <strong>não<\/strong>/);
   assert.match(policy,/a chave do Hevy guardada \(se você a conectou\)/);
   assert.match(policy,/Atualizada em 2 de dezembro de 2026/);
+});
+
+test('texto de ajuda por tipo de aparelho',()=>{
+  const iphone={userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15',platform:'iPhone',maxTouchPoints:5};
+  const ipadAsMac={userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',platform:'MacIntel',maxTouchPoints:5};
+  const android={userAgent:'Mozilla/5.0 (Linux; Android 15; SM-S921B) AppleWebKit/537.36',platform:'Linux armv8l',maxTouchPoints:5};
+  const desktop={userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',platform:'Win32',maxTouchPoints:0};
+  const mac={userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',platform:'MacIntel',maxTouchPoints:0};
+  assert.equal(H.deviceKind(iphone),'ios');
+  assert.equal(H.deviceKind(ipadAsMac),'ios');
+  assert.equal(H.deviceKind(android),'android');
+  assert.equal(H.deviceKind(desktop),'other');
+  assert.equal(H.deviceKind(mac),'other');
+  assert.equal(H.deviceKind(null),'other');
+  assert.match(H.hintText('ios'),/Perfil → Hevy/);
+  assert.doesNotMatch(H.hintText('ios'),/Health Connect/);
+  assert.match(H.hintText('android'),/Health Connect/);
+  assert.equal(H.hintText('other'),'');
+});
+
+test('aplica o texto só quando o aparelho é conhecido e mantém o geral nos outros',()=>{
+  const general='texto geral';
+  const make=()=>{const el={textContent:general};return {el,doc:{getElementById:id=>id==='monthlyHevyHint'?el:null}}};
+  let t=make();H.applyHint(t.doc,{userAgent:'iPhone',platform:'iPhone',maxTouchPoints:5});
+  assert.match(t.el.textContent,/Perfil → Hevy/);
+  t=make();H.applyHint(t.doc,{userAgent:'Android',platform:'Linux',maxTouchPoints:5});
+  assert.match(t.el.textContent,/Health Connect/);
+  t=make();H.applyHint(t.doc,{userAgent:'Windows',platform:'Win32',maxTouchPoints:0});
+  assert.equal(t.el.textContent,general);
+  assert.doesNotThrow(()=>H.applyHint({getElementById:()=>null},{userAgent:'iPhone'}));
+  assert.match(html,/id="monthlyHevyHint"/);
 });
