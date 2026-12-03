@@ -36,5 +36,24 @@
   }
   // Imported workouts: "hc-…" (Health Connect) and "hevy-…" (Hevy account link).
   const importedSource=id=>{const s=String(id||'');return s.startsWith('hevy-')?'Hevy':s.startsWith('hc-')?'Health Connect':''};
-  root.EscudoHevyLink={isKey,errorText,statusText,whenText,importedSource};
+  // Tipo de aparelho, só para escolher o texto de ajuda. Nada é enviado ao servidor.
+  function deviceKind(nav){
+    const ua=String((nav&&nav.userAgent)||'');
+    if(/iPhone|iPad|iPod/i.test(ua))return 'ios';
+    if(nav&&nav.platform==='MacIntel'&&Number(nav.maxTouchPoints)>1)return 'ios'; // iPad que se apresenta como Mac
+    if(/Android/i.test(ua))return 'android';
+    return 'other';
+  }
+  const HINTS={
+    ios:'Conecte o Hevy em Perfil → Hevy para trazer seus treinos.',
+    android:'Seus treinos do Hevy entram pelo Health Connect. Se preferir, conecte em Perfil → Hevy.',
+  };
+  const hintText=kind=>HINTS[kind]||'';
+  function applyHint(doc,nav){
+    const el=doc&&doc.getElementById&&doc.getElementById('monthlyHevyHint');
+    const text=hintText(deviceKind(nav));
+    if(el&&text)el.textContent=text; // outros aparelhos mantêm o texto geral do HTML
+  }
+  if(typeof document!=='undefined'&&typeof navigator!=='undefined'){try{applyHint(document,navigator)}catch{}}
+  root.EscudoHevyLink={isKey,errorText,statusText,whenText,importedSource,deviceKind,hintText,applyHint};
 })(typeof window!=='undefined'?window:globalThis);
