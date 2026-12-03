@@ -1,4 +1,4 @@
-const CACHE='escudo-fit-web-v53-hevy-3';
+const CACHE='escudo-fit-web-v54-hevy-4';
 const ASSETS=[
   './',
   './index.html',
