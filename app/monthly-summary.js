@@ -62,6 +62,19 @@
   }
 
 
+  // Movement selector (owner request, 03/12): the current month is always listed first, in progress,
+  // as long as there is any recorded activity at all. Past months follow, newest first.
+  function selectableMonths(activities,now=new Date(),limit=6){
+    const past=availableMonths(activities,now,limit);
+    const current=monthKeyOf(now);
+    const hasCurrent=(Array.isArray(activities)?activities:[]).some(a=>activityDay(a).startsWith(current+'-'));
+    return past.length||hasCurrent?[current,...past]:[];
+  }
+  // Opens on the newest completed month that has data; falls back to the current month.
+  function defaultMonth(activities,now=new Date()){
+    return availableMonths(activities,now)[0]||monthKeyOf(now);
+  }
+
   // Generic day-based summary for the other shields (owner request, 01/12): one value per day and
   // whether that day protected the shield. `days` is {'YYYY-MM-DD': {value, protected}}.
   function summarizeDays(days,monthKey){
@@ -122,5 +135,5 @@
     return [...keys].sort().reverse().slice(0,limit);
   }
 
-  root.EscudoMonthlySummary=Object.freeze({summarize,summarizeDays,summarizeWater,summarizeNutrition,summarizeApplications,monthsFromDates,teaserMonth,availableMonths,shiftMonth,monthKeyOf,monthName,formatDuration,GOAL_MIN});
+  root.EscudoMonthlySummary=Object.freeze({summarize,summarizeDays,summarizeWater,summarizeNutrition,summarizeApplications,monthsFromDates,teaserMonth,availableMonths,selectableMonths,defaultMonth,shiftMonth,monthKeyOf,monthName,formatDuration,GOAL_MIN});
 })(typeof window!=='undefined'?window:globalThis);
