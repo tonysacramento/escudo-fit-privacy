@@ -74,8 +74,10 @@ test('Movement screen shows the summary from synced history and the home card te
   try{
     assert.ok(!get('monthlySummaryCard').classList.contains('hidden'));
     assert.equal(get('monthlySummaryMonth').value,now.getDate()>=2?monthKeyOfDate(now):key,'abre no mês atual a partir do dia 2');
+    if(now.getDate()>=2)assert.equal(get('monthlyWorkoutsDelta').textContent,'mês em andamento','mês atual não compara com o mês cheio anterior');
     pick(w,get('monthlySummaryMonth'),key);
     assert.equal(get('monthlyWorkouts').textContent,'3');
+    assert.doesNotMatch(get('monthlyWorkoutsDelta').textContent,/em andamento/,'mês completo não mostra o aviso');
     assert.equal(get('monthlyMinutes').textContent,'1h50');
     assert.equal(get('monthlyProtected').textContent,'2');
     assert.equal(get('monthlyStreak').textContent,'2');
