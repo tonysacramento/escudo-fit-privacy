@@ -1831,7 +1831,7 @@ function renderMonthlySummary(now=new Date()){
   setText('monthlySummaryTitle','RESUMO DE '+s.monthName.toLocaleUpperCase('pt-BR'));
   setText('monthlyWorkouts',String(s.workouts));
   const delta=s.workouts-prev.workouts;
-  setText('monthlyWorkoutsDelta',!prev.workouts?'':delta>0?`↑ ${delta} vs ${prev.monthName}`:delta<0?`↓ ${-delta} vs ${prev.monthName}`:`= ${prev.monthName}`);
+  setText('monthlyWorkoutsDelta',monthlySelected===currentMonth?'mês em andamento':!prev.workouts?'':delta>0?`↑ ${delta} vs ${prev.monthName}`:delta<0?`↓ ${-delta} vs ${prev.monthName}`:`= ${prev.monthName}`);
   setText('monthlyMinutes',M.formatDuration(s.minutes));
   setText('monthlyProtected',String(s.protectedDays));
   setText('monthlyStreak',String(s.longestStreak));
@@ -1919,7 +1919,7 @@ function renderShieldMonthlies(now=new Date()){
     const stats=make('div','monthly-stats');
     cfg.stats(s).forEach(([value,text],i)=>{
       const box=make('div');box.append(make('strong','',value),make('span','',text));
-      if(i===0&&p.activeDays){const [d,unit]=cfg.compare(s,p);box.append(make('small','',d>0?`↑ ${d} ${unit} vs ${p.monthName}`:d<0?`↓ ${-d} ${unit} vs ${p.monthName}`:`= ${p.monthName}`))}
+      if(i===0&&month===currentMonth)box.append(make('small','','mês em andamento'));else if(i===0&&p.activeDays){const [d,unit]=cfg.compare(s,p);box.append(make('small','',d>0?`↑ ${d} ${unit} vs ${p.monthName}`:d<0?`↓ ${-d} ${unit} vs ${p.monthName}`:`= ${p.monthName}`))}
       stats.append(box);
     });
     const cal=make('div','monthly-calendar');cal.setAttribute('aria-label','Dias com registro no mês');
