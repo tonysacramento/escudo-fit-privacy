@@ -1824,7 +1824,7 @@ function renderMonthlySummary(now=new Date()){
   card.classList.toggle('hidden',!months.length);
   if(!months.length)return;
   if(!months.includes(monthlySelected))monthlySelected=M.defaultMonth(acts,now);
-  select.replaceChildren(...months.map(key=>{const o=document.createElement('option');o.value=key;o.textContent=M.monthName(key)+' de '+key.slice(0,4)+(key===currentMonth?' (em andamento)':'');return o}));
+  select.replaceChildren(...months.map(key=>{const o=document.createElement('option');o.value=key;o.textContent=M.monthName(key)+' de '+key.slice(0,4)+(key===currentMonth?' • atual':'');return o}));
   select.value=monthlySelected;
   const s=M.summarize(acts,monthlySelected,state.stepsHistory);
   const prev=M.summarize(acts,M.shiftMonth(monthlySelected,-1),state.stepsHistory);

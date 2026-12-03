@@ -76,7 +76,8 @@ test('Movement screen shows the summary from synced history and the home card te
     assert.equal(get('monthlyStreak').textContent,'2');
     const opts=[...get('monthlySummaryMonth').options];
     assert.equal(opts.length,2,'mês atual + mês com dados');
-    assert.match(opts[0].textContent,/\(em andamento\)$/);
+    assert.match(opts[0].textContent,/ • atual$/);
+    assert.ok(opts[0].textContent.length<=26,"rótulo curto cabe em uma linha");
     assert.equal(get('monthlySummaryMonth').value,key,'abre no último mês completo com dados');
     assert.match(get('monthlyTopType').textContent,/Musculação • 3 dias ativos/);
     assert.equal(get('monthlyCalendar').querySelectorAll('span.done').length,2);
