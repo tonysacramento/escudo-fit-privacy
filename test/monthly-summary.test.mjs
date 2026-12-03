@@ -74,6 +74,10 @@ test('Movement screen shows the summary from synced history and the home card te
     assert.equal(get('monthlyMinutes').textContent,'1h50');
     assert.equal(get('monthlyProtected').textContent,'2');
     assert.equal(get('monthlyStreak').textContent,'2');
+    const opts=[...get('monthlySummaryMonth').options];
+    assert.equal(opts.length,2,'mês atual + mês com dados');
+    assert.match(opts[0].textContent,/\(em andamento\)$/);
+    assert.equal(get('monthlySummaryMonth').value,key,'abre no último mês completo com dados');
     assert.match(get('monthlyTopType').textContent,/Musculação • 3 dias ativos/);
     assert.equal(get('monthlyCalendar').querySelectorAll('span.done').length,2);
     assert.equal(get('monthlyCalendar').querySelectorAll('span.partial').length,1);
@@ -142,4 +146,32 @@ test('Hydration, Nutrition and Applications screens show their own month summary
     if(now.getDate()<=7)assert.match(teaser.textContent,/3,5 L • 1 dia com meta/);
     else assert.ok(teaser.classList.contains('hidden'));
   }finally{w.close()}
+});
+
+test('selectableMonths: mês atual sempre primeiro (em andamento) quando há qualquer registro; padrão é o último mês completo',()=>{
+  const now=new Date(2026,11,3);
+  const acts=[{date:'2026-11-10'},{date:'2026-09-02'}];
+  assert.deepEqual(M.selectableMonths(acts,now),['2026-12','2026-11','2026-09']);
+  assert.equal(M.defaultMonth(acts,now),'2026-11');
+  // com registro no mês atual
+  assert.deepEqual(M.selectableMonths([{date:'2026-12-02'},{date:'2026-11-10'}],now),['2026-12','2026-11']);
+  // só o mês atual: abre nele
+  assert.deepEqual(M.selectableMonths([{date:'2026-12-02'}],now),['2026-12']);
+  assert.equal(M.defaultMonth([{date:'2026-12-02'}],now),'2026-12');
+  // sem nenhum registro: nada a resumir
+  assert.deepEqual(M.selectableMonths([],now),[]);
+  assert.deepEqual(M.selectableMonths(null,now),[]);
+  // limite de meses passados continua valendo; o atual não conta nele
+  const many=['2026-11','2026-10','2026-09','2026-08','2026-07','2026-06','2026-05'].map(m=>({date:m+'-05'}));
+  assert.equal(M.selectableMonths(many,now).length,7);
+  // availableMonths segue sem o mês atual (usado pelo teaser e pelos outros escudos)
+  assert.deepEqual(M.availableMonths([{date:'2026-12-01'},{date:'2026-11-10'}],now),['2026-11']);
+});
+
+test('o resumo do mês atual conta só o que já foi gravado',()=>{
+  const acts=[{date:'2026-12-02',type:'STRENGTH',duration:50,at:Date.UTC(2026,11,2,20)},{date:'2026-12-03',type:'WALKING',duration:35,at:Date.UTC(2026,11,3,10)}];
+  const s=M.summarize(acts,'2026-12',[]);
+  assert.equal(s.monthName,'dezembro');
+  assert.equal(s.workouts,2);
+  assert.equal(s.protectedDays,2);
 });

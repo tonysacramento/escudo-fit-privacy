@@ -1820,11 +1820,11 @@ function renderMonthlySummary(now=new Date()){
     teaser.textContent=show?`📊 Seu ${ts.monthName}: ${ts.workouts} ${ts.workouts===1?'treino':'treinos'} • ${M.formatDuration(ts.minutes)} • ${ts.protectedDays} ${ts.protectedDays===1?'dia protegido':'dias protegidos'} — toque para ver o resumo`:'';
   }
   const card=$('monthlySummaryCard'),select=$('monthlySummaryMonth'); if(!card||!select)return;
-  const months=M.availableMonths(acts,now);
+  const months=M.selectableMonths(acts,now),currentMonth=M.monthKeyOf(now);
   card.classList.toggle('hidden',!months.length);
   if(!months.length)return;
-  if(!months.includes(monthlySelected))monthlySelected=months[0];
-  select.replaceChildren(...months.map(key=>{const o=document.createElement('option');o.value=key;o.textContent=M.monthName(key)+' de '+key.slice(0,4);return o}));
+  if(!months.includes(monthlySelected))monthlySelected=M.defaultMonth(acts,now);
+  select.replaceChildren(...months.map(key=>{const o=document.createElement('option');o.value=key;o.textContent=M.monthName(key)+' de '+key.slice(0,4)+(key===currentMonth?' (em andamento)':'');return o}));
   select.value=monthlySelected;
   const s=M.summarize(acts,monthlySelected,state.stepsHistory);
   const prev=M.summarize(acts,M.shiftMonth(monthlySelected,-1),state.stepsHistory);
