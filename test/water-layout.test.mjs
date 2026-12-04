@@ -17,3 +17,9 @@ test('na tela de água o registro vem logo abaixo do escudo, antes do resumo men
   for(const ml of ['200','350','500'])assert.ok(water.includes(`data-water="${ml}"`));
   assert.ok(water.includes('id="waterReset"'));
 });
+
+test('os três botões de adicionar ficam lado a lado e o desfazer ocupa a linha de baixo',()=>{
+  const css=readFileSync('app/styles.css','utf8');
+  assert.match(css,/\.water-actions\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.water-actions #waterReset\{grid-column:1\/-1/);
+});
