@@ -92,3 +92,24 @@ test('ENS campaign gives 14 days and sends its coupon',async()=>{
     await signUp(w);assert.equal(posts[0].promoCode,'ENS');
   }finally{w.close();}
 });
+
+test('non-Gmail sign-up explains how to log in and shows the Google login button',async()=>{
+  const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
+  const w=dom.window;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
+  w.fetch=async(url)=>String(url).endsWith('/trial/register')
+    ?{ok:true,status:200,json:async()=>({registered:true,accessChannel:'WEB_ONLY'})}
+    :{ok:false,status:401,json:async()=>({})};
+  for(const s of scripts)w.eval(s);await pause();
+  try{
+    assert.match(w.document.querySelector('.trial-note').textContent,/Hotmail.*Usar meu endereço de e-mail atual/);
+    w.document.getElementById('trialName').value='Ana Souza';
+    w.document.getElementById('trialEmail').value='ana@hotmail.com';
+    w.document.getElementById('trialLgpd').checked=true;
+    w.document.getElementById('trialSubmit').closest('form').dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));
+    await pause();
+    assert.match(w.document.getElementById('trialStatus').textContent,/Conta Google criada com este mesmo e-mail.*7 dias grátis/);
+    assert.equal(w.document.getElementById('trialLoginButton').classList.contains('hidden'),false);
+    assert.equal(w.document.getElementById('trialAndroidButton').classList.contains('hidden'),true);
+    assert.doesNotMatch(w.document.body.textContent,/validação do e-mail será feita/);
+  }finally{w.close();}
+});
