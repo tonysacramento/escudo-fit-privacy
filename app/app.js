@@ -15,6 +15,7 @@ let auth=loadAuth();
 let entitlementVerified=false;
 let entitlementCheckFlight=null;
 let accountUiReady=false;
+let lastShieldStatus=null,celebrationBaseline=null;
 let state={...defaults,activities:[],applications:[],weights:[],measurements:{},measurementHistory:[],nutritionHistory:[],treatment:null,profile:{name:''}};
 let installPrompt=null;
 let pwaInstalledThisSession=false;
@@ -455,6 +456,45 @@ function renderWeightChart(containerId){
       ' • Exibindo até os '+WEIGHT_CHART_BARS+' registros mais recentes; início e variação consideram todo o histórico.')+'</p>';
 }
 
+const CELEBRATIONS={
+  water:['Meta de água batida!','Seu escudo de hidratação está protegido.'],
+  movement:['Movimento do dia completo!','Escudo de movimento protegido.'],
+  nutrition:['Refeições do dia completas!','Escudo de nutrição protegido.'],
+  medication:['Aplicação confirmada!','Escudo de cuidado protegido.'],
+  all:['Todos os escudos de hoje protegidos!','Você completou tudo o que o app acompanha hoje.'],
+};
+function armCelebration(){celebrationBaseline=lastShieldStatus?{...lastShieldStatus}:null}
+function celebrationStoreKey(){return 'escudofit_celebrated_v1_'+(auth?.user?.id||'guest')}
+function celebratedToday(){
+  try{const v=JSON.parse(localStorage.getItem(celebrationStoreKey())||'null');return v&&v.day===localDayKey()&&Array.isArray(v.keys)?v.keys:[]}catch{return[]}
+}
+function markCelebrated(key){
+  try{localStorage.setItem(celebrationStoreKey(),JSON.stringify({day:localDayKey(),keys:[...celebratedToday(),key]}))}catch{}
+}
+function celebrateNewShield(before,now){
+  const key=now.all&&!before.all?'all':['water','movement','nutrition','medication'].find(k=>now[k]&&!before[k]);
+  if(!key||celebratedToday().includes(key))return;
+  markCelebrated(key);
+  if(key==='all')markCelebrated('water'),markCelebrated('movement'),markCelebrated('nutrition'),markCelebrated('medication');
+  showCelebration(...CELEBRATIONS[key]);
+}
+let celebrationTimer=null;
+function showCelebration(title,text){
+  document.getElementById('celebration')?.remove();
+  clearTimeout(celebrationTimer);
+  const box=document.createElement('div');
+  box.id='celebration';box.className='celebration';box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+  const img=document.createElement('img');
+  img.src='./mascote-escudo-fit.webp';img.alt='';img.width=72;img.height=73;
+  const copy=document.createElement('div');
+  const strong=document.createElement('strong');strong.textContent=title;
+  const small=document.createElement('span');small.textContent=text;
+  copy.append(strong,small);box.append(img,copy);
+  const close=()=>{box.classList.add('leaving');setTimeout(()=>box.remove(),240)};
+  box.addEventListener('click',close);
+  document.body.append(box);
+  celebrationTimer=setTimeout(close,4200);
+}
 function renderApp(){
   historyDraftFields.clear();
   if(!webAccessAllowed()){ensureWebAccess();return;}
@@ -593,6 +633,12 @@ function renderApp(){
   if($('dailyBar'))$('dailyBar').style.width=score+'%';
   setText('protectedCount',String(protectedCount));
   setText('evaluableCount',String(evaluableCount));
+  // Mascot celebration: only when the user's own action completes a shield, never on a history refresh.
+  const shieldNow={water:hasWeight&&wp>=100,movement:activityProtected,nutrition:todayMeals.length>=5,
+    medication:medicationConfigured&&applicationConfirmed,all:evaluableCount>=2&&protectedCount===evaluableCount};
+  const shieldBefore=celebrationBaseline;celebrationBaseline=null;
+  lastShieldStatus=shieldNow;
+  if(shieldBefore)celebrateNewShield(shieldBefore,shieldNow);
   setText('dailyStatus',
     activeCategories>=2?'Dia de Cuidado Ativo atingido!':
     activeCategories===1?'Continue: falta ativar mais uma categoria.':
@@ -1362,6 +1408,7 @@ async function updateWater(nextWater){
     ...(Array.isArray(state.waterHistory)?state.waterHistory:[]).filter(item=>item.date!==today)
   ].sort((a,b)=>b.date.localeCompare(a.date));
   saveState();
+  armCelebration();
   renderApp();
   const synced=await syncHistoryPatch({
     water:[{date:localDayKey(),consumedMl:state.water,updatedAtMs}],
@@ -1405,7 +1452,7 @@ $('nutritionAddMeal')?.addEventListener('click',async()=>{
   state.nutritionUpdatedAtMs=changed.updatedAtMs;
   if($('nutritionMealProtein'))$('nutritionMealProtein').value='';
   if($('nutritionMealDescription'))$('nutritionMealDescription').value='';
-  saveState();renderApp();
+  saveState();armCelebration();renderApp();
   const synced=await syncHistoryPatch({nutrition:[patch]});
   setText('nutritionSaved',synced?'Refeição sincronizada com a Conta Google.':'Refeição salva localmente; sincronização pendente.');
   toast(synced?'Refeição sincronizada':'Refeição salva');
@@ -1542,7 +1589,7 @@ $('addActivity')?.addEventListener('click',async()=>{
   const entry={id:(crypto.randomUUID?crypto.randomUUID():'activity-'+now),type,duration,at:new Date(now).toISOString(),dayUpdatedAtMs:now};
   state.activities=[entry,...(Array.isArray(state.activities)?state.activities:[])].slice(0,500);
   if($('activityDuration'))$('activityDuration').value='';
-  saveState();renderApp();
+  saveState();armCelebration();renderApp();
   const date=localDayKey(entry.at);
   state.activities=state.activities.map(item=>localDayKey(item.at)===date?{...item,dayUpdatedAtMs:now}:item);
   saveState();
@@ -1677,7 +1724,7 @@ $('confirmApplication')?.addEventListener('click',async()=>{
   const button=$('confirmApplication');
   button.disabled=true;
   state.applications=[entry,...(Array.isArray(state.applications)?state.applications:[])].slice(0,200);
-  saveState();renderApp();
+  saveState();armCelebration();renderApp();
   const synced=await syncHistoryPatch({applications:[{
     id,applicationSite,appliedAtMs,scheduledDateIso:date,
   }]});

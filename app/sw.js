@@ -1,14 +1,14 @@
-const CACHE='escudo-fit-web-v61-onboarding-6';
+const CACHE='escudo-fit-web-v62-celebration-1';
 const ASSETS=[
   './',
   './index.html',
-  './styles.css?v=web-v43-sync-recovery-34',
+  './styles.css?v=web-v43-sync-recovery-35',
   './history-sync-contract.js?v=web-v43-sync-recovery-31',
   './history-backup-bridge.js?v=web-v43-sync-recovery-32',
   './web-reminders.js?v=web-v43-sync-recovery-21',
   './monthly-summary.js?v=web-v43-sync-recovery-4',
   './hevy-link.js?v=web-hevy-3',
-  './app.js?v=web-v43-sync-recovery-49',
+  './app.js?v=web-v43-sync-recovery-50',
   './body-map.js?v=web-v43-sync-recovery-20',
   './android-icon.svg',
   './icon-approved-v43.png',
