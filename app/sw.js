@@ -1,8 +1,8 @@
-const CACHE='escudo-fit-web-v62-water-buttons-1';
+const CACHE='escudo-fit-web-v62-water-buttons-2';
 const ASSETS=[
   './',
   './index.html',
-  './styles.css?v=web-v43-sync-recovery-36',
+  './styles.css?v=web-v43-sync-recovery-37',
   './history-sync-contract.js?v=web-v43-sync-recovery-31',
   './history-backup-bridge.js?v=web-v43-sync-recovery-32',
   './web-reminders.js?v=web-v43-sync-recovery-21',

@@ -1067,3 +1067,5 @@ body.is-app .reminder-card [hidden]{display:none!important}
 .water-actions .quick-access-button{min-height:56px;padding:8px 4px;font-size:14px;line-height:1.15;flex-direction:column;gap:2px}
 .water-actions .quick-access-button[data-water]::first-line{font-size:17px}
 .water-actions #waterReset{grid-column:1/-1;min-height:40px;font-size:13px;flex-direction:row}
+/* Water: undo button in a discreet gray, so it does not compete with the add buttons. */
+.water-actions #waterReset{background:transparent;border-color:var(--app-border);color:var(--app-muted);font-weight:700}
