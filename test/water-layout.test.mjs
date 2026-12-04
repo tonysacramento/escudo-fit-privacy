@@ -29,3 +29,17 @@ test('o botão de desfazer da água usa cinza discreto, sem competir com os de a
   assert.match(css,/\.water-actions #waterReset\{[^}]*color:var\(--app-muted\)/);
   assert.match(css,/\.water-actions #waterReset\{[^}]*border-color:var\(--app-border\)/);
 });
+
+test('na tela de nutrição o registro de refeição vem logo abaixo do escudo, antes do resumo mensal e da referência de proteína',()=>{
+  const a=html.indexOf('<section class="app-view" data-view="nutrition"');
+  const nutrition=html.slice(a,html.indexOf('</section>',a));
+  const pos=text=>{const i=nutrition.indexOf(text);assert.ok(i>=0,text+' presente');return i};
+  const hero=pos('id="nutritionDetailBadge"');
+  const register=pos('id="nutritionAddMeal"');
+  const monthly=pos('id="nutritionMonthlyCard"');
+  const reference=pos('id="proteinGoalInput"');
+  const today=pos('id="nutritionTodayList"');
+  assert.ok(hero<register,'registro depois do escudo');
+  assert.ok(register<monthly,'registro antes do resumo mensal');
+  assert.ok(monthly<reference&&reference<today);
+});
