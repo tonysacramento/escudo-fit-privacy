@@ -990,9 +990,8 @@ async function hydrateAccountHistoryOnce({silent=false}={}){
     const flushed=await flushPendingHistory();
     // Legacy Android builds may have uploaded only /history/backup.
     // Do not interpret an empty /history response as proof of empty account history.
-    const structured=await authenticatedFetch('/history');
+    const [structured,backupRes]=await Promise.all([authenticatedFetch('/history'),authenticatedFetch('/history/backup')]);
     const primary=structured.ok?await structured.json():null;
-    const backupRes=await authenticatedFetch('/history/backup');
     const backupResponse=backupRes.ok?await backupRes.json():null;
     if(auth?.user?.id!==accountId||!webAccessAllowed())return false;
     const backup=backupBridge.unpackBackup(backupResponse);
@@ -1286,17 +1285,21 @@ async function validateStoredSession(){
   const accountId=auth.user.id;
   sessionRejected=false;
   try{
-    let res=await apiFetch('/me');
+    // Identity and plan are independent reads: ask for both at once (no session renewal inside the
+    // parallel pair, so two requests never race to renew the same refresh token).
+    let [res,entRes]=await Promise.all([apiFetch('/me'),apiFetch('/entitlement/me').catch(()=>null)]); // a failed plan read never hides the /me verdict
     if(res.status===401){
       if(await refreshSession())res=await apiFetch('/me');
       else return !sessionRejected&&auth?.user?.id===accountId;
+      entRes=null; // asked with the old token: ask again after the renewal
     }
     if(auth?.user?.id!==accountId)return false;
     if(res.status===401||res.status===403)return false;
     if(!res.ok)return true; // Keep the saved session during a service outage.
     const me=await res.json();
     if(me?.user?.id!==accountId||!me?.user?.email)return false;
-    const entRes=await authenticatedFetch('/entitlement/me');
+    if(auth?.user?.id!==accountId)return false;
+    if(!entRes||entRes.status===401)entRes=await authenticatedFetch('/entitlement/me'); // renews the session if needed
     if(auth?.user?.id!==accountId)return false;
     if(sessionRejected)return false;
     if(!entRes.ok)return true;
