@@ -23,3 +23,9 @@ test('os três botões de adicionar ficam lado a lado e o desfazer ocupa a linha
   assert.match(css,/\.water-actions\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
   assert.match(css,/\.water-actions #waterReset\{grid-column:1\/-1/);
 });
+
+test('o botão de desfazer da água usa cinza discreto, sem competir com os de adicionar',()=>{
+  const css=readFileSync('app/styles.css','utf8');
+  assert.match(css,/\.water-actions #waterReset\{[^}]*color:var\(--app-muted\)/);
+  assert.match(css,/\.water-actions #waterReset\{[^}]*border-color:var\(--app-border\)/);
+});
