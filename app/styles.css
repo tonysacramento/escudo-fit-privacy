@@ -1046,3 +1046,6 @@ body.is-app .reminder-card [hidden]{display:none!important}
 .monthly-calendar span{padding:6px 0;border-radius:50%;aspect-ratio:1;display:grid;place-items:center;color:var(--muted)}
 .monthly-calendar span.done{background:#27AE60;color:#fff;font-weight:800}
 .monthly-calendar span.partial{background:rgba(0,194,209,.35);color:#fff;font-weight:700}
+/* First-run profile covers the whole app, including the bottom navigation. */
+#onboardingGate{position:fixed;inset:0;z-index:90;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#onboardingGate .web-access-panel{margin:auto}
