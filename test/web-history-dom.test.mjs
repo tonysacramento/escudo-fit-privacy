@@ -546,7 +546,7 @@ test('stalled response body is aborted so history polling can recover',async()=>
   }finally{w.close()}
 });
 
-test('a rejected water entry does not block meals, and later water keeps original order',async()=>{
+test('pending water entries go together; a rejected water post does not block meals and is kept for retry',async()=>{
   const h=await liveSession();const {w}=h;
   try{
     const now=Date.now(),date=w.eval('localDayKey()');
@@ -568,7 +568,11 @@ test('a rejected water entry does not block meals, and later water keeps origina
     assert.equal(await w.eval('flushPendingHistory()'),false);
     assert.equal(waterPosts,1);
     assert.equal(remote.nutrition[0].meals[0].id,'lunch-25');
-    assert.deepEqual(JSON.parse(w.eval('JSON.stringify(loadHistoryOutbox().map(x=>x.id))')),['water-bad','water-later']);
+    // The newer value for the same day supersedes the invalid one: a single water entry stays queued for retry.
+    const kept=JSON.parse(w.eval('JSON.stringify(loadHistoryOutbox())'));
+    assert.deepEqual(kept.map(x=>x.id),['water-later']);
+    assert.equal(kept[0].payload.water.length,1);
+    assert.equal(kept[0].payload.water[0].consumedMl,200);
   }finally{w.close()}
 });
 
