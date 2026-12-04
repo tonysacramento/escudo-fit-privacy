@@ -43,3 +43,17 @@ test('na tela de nutrição o registro de refeição vem logo abaixo do escudo, 
   assert.ok(register<monthly,'registro antes do resumo mensal');
   assert.ok(monthly<reference&&reference<today);
 });
+
+const viewHtml=name=>{const a=html.indexOf(`<section class="app-view" data-view="${name}"`);assert.ok(a>=0,name+' presente');return html.slice(a,html.indexOf('</section>',a))};
+const order=(section,ids)=>ids.map(id=>{const i=section.indexOf(id);assert.ok(i>=0,id+' presente');return i});
+const ascending=list=>list.every((n,i)=>i===0||list[i-1]<n);
+
+test('na tela de movimento os passos e o registro de atividade vêm antes do resumo do mês',()=>{
+  const pos=order(viewHtml('activities'),['id="activityShieldBadge"','id="activityStepsInput"','id="addActivity"','id="monthlySummaryCard"','id="activityHistory"']);
+  assert.ok(ascending(pos),'ordem: escudo, passos, registrar, resumo do mês, histórico');
+});
+
+test('na tela de aplicação o mapa e o confirmar vêm antes do resumo do mês, e o aviso de não registradas continua no alto',()=>{
+  const pos=order(viewHtml('applications'),['id="applicationShieldBadge"','id="missedApplicationCard"','id="confirmApplication"','id="applicationMonthlyCard"','id="applicationHistory"']);
+  assert.ok(ascending(pos),'ordem: escudo, aviso, confirmar, resumo do mês, histórico');
+});

@@ -466,21 +466,6 @@
             </div>
           </article>
 
-          <article id="monthlySummaryCard" class="screen-card hidden">
-            <div class="section-title green"><span>📊</span><b id="monthlySummaryTitle">RESUMO DO MÊS</b></div>
-            <label class="app-field">Mês<select id="monthlySummaryMonth"></select></label>
-            <div class="monthly-stats">
-              <div><strong id="monthlyWorkouts">0</strong><span>treinos</span><small id="monthlyWorkoutsDelta"></small></div>
-              <div><strong id="monthlyMinutes">0 min</strong><span>de movimento</span></div>
-              <div><strong id="monthlyProtected">0</strong><span>dias com escudo protegido</span></div>
-              <div><strong id="monthlyStreak">0</strong><span>dias seguidos (maior sequência)</span></div>
-            </div>
-            <p id="monthlyTopType" class="muted"></p>
-            <p id="monthlySteps" class="muted hidden"></p>
-            <div id="monthlyCalendar" class="monthly-calendar" aria-label="Dias com atividade no mês"></div>
-            <p class="muted small">🟢 30 min ou mais • 🔵 atividade com menos de 30 min. <span id="monthlyHevyHint">No Android, os treinos do Hevy entram pelo Health Connect. No iPhone e na Web, conecte o Hevy em Perfil → Hevy.</span></p>
-            <a id="monthlyHevyLink" class="button button-outline full-width hidden" href="https://hevy.com/" target="_blank" rel="noopener noreferrer">Ver cargas e recordes no Hevy</a>
-          </article>
 
           <article class="screen-card">
             <div class="section-title cyan"><span>👟</span><b>PASSOS DO DIA</b></div>
@@ -512,6 +497,21 @@
             <p id="activitySaved" class="saved"></p>
           </article>
 
+          <article id="monthlySummaryCard" class="screen-card hidden">
+            <div class="section-title green"><span>📊</span><b id="monthlySummaryTitle">RESUMO DO MÊS</b></div>
+            <label class="app-field">Mês<select id="monthlySummaryMonth"></select></label>
+            <div class="monthly-stats">
+              <div><strong id="monthlyWorkouts">0</strong><span>treinos</span><small id="monthlyWorkoutsDelta"></small></div>
+              <div><strong id="monthlyMinutes">0 min</strong><span>de movimento</span></div>
+              <div><strong id="monthlyProtected">0</strong><span>dias com escudo protegido</span></div>
+              <div><strong id="monthlyStreak">0</strong><span>dias seguidos (maior sequência)</span></div>
+            </div>
+            <p id="monthlyTopType" class="muted"></p>
+            <p id="monthlySteps" class="muted hidden"></p>
+            <div id="monthlyCalendar" class="monthly-calendar" aria-label="Dias com atividade no mês"></div>
+            <p class="muted small">🟢 30 min ou mais • 🔵 atividade com menos de 30 min. <span id="monthlyHevyHint">No Android, os treinos do Hevy entram pelo Health Connect. No iPhone e na Web, conecte o Hevy em Perfil → Hevy.</span></p>
+            <a id="monthlyHevyLink" class="button button-outline full-width hidden" href="https://hevy.com/" target="_blank" rel="noopener noreferrer">Ver cargas e recordes no Hevy</a>
+          </article>
           <article class="screen-card">
             <div class="section-title green"><span>📈</span><b>ATIVIDADES DE HOJE</b></div>
             <div id="activityHistory" class="history"></div>
@@ -538,7 +538,6 @@
             </div>
           </article>
 
-          <article id="applicationMonthlyCard" class="screen-card hidden"></article>
 
           <article id="missedApplicationCard" class="screen-card missed-application-card" data-full-only hidden aria-labelledby="missedApplicationTitle">
             <div class="section-title gold"><span>🗓️</span><b id="missedApplicationTitle">APLICAÇÕES NÃO REGISTRADAS</b></div>
@@ -582,6 +581,7 @@
             <p id="applicationSaved" class="saved" role="status"></p>
           </article>
 
+          <article id="applicationMonthlyCard" class="screen-card hidden"></article>
           <article class="screen-card">
             <div class="section-title gold"><span>📖</span><b>HISTÓRICO WEB</b></div>
             <div id="applicationHistory" class="history"></div>
