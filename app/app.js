@@ -237,8 +237,9 @@ function setTrialStatus(message,isError=false){
   el.classList.toggle('hidden',!message);
 }
 
-// Standard free period of a quick sign-up (owner decision, 13/11); campaign coupons keep their own.
-const TRIAL_DAYS=ACTIVE_PROMO?.trialDays||7;
+// Standard free period of a quick sign-up: 14 days, the period the server grants at the first verified login
+// (owner decision, 04/12, aligning the page with the backend); campaign coupons keep their own.
+const TRIAL_DAYS=ACTIVE_PROMO?.trialDays||14;
 function applyPromoLanding(){
   document.querySelectorAll('[data-trial-days]').forEach(el=>{el.textContent=String(TRIAL_DAYS);});
   document.querySelectorAll('[data-trial-start]').forEach(el=>{el.textContent='Começar '+TRIAL_DAYS+' dias grátis';});

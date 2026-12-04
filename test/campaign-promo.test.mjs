@@ -54,10 +54,10 @@ test('Monise30 keeps its 30-day manual approval flow; no promo sends no coupon',
   try{
     const d=plain.w.document;
     assert.equal(d.getElementById('trialEyebrow').textContent,'TESTE GRÁTIS');
-    // Standard sign-up: 7 free days everywhere on the page (owner decision, 13/11).
-    assert.equal(d.getElementById('trialTitle').textContent,'Experimente o Escudo Fit Premium por 7 dias');
-    assert.equal(d.getElementById('trialSubmit').textContent,'Começar 7 dias grátis');
-    assert.doesNotMatch(d.body.textContent,/14 dias/);
+    // Standard sign-up: 14 free days everywhere on the page, the period the server grants (owner decision, 04/12).
+    assert.equal(d.getElementById('trialTitle').textContent,'Experimente o Escudo Fit Premium por 14 dias');
+    assert.equal(d.getElementById('trialSubmit').textContent,'Começar 14 dias grátis');
+    assert.doesNotMatch(d.body.textContent,/\b7 dias grátis/);
     await signUp(plain.w);assert.equal('promoCode' in plain.posts[0],false);
   }finally{plain.w.close();}
 });
