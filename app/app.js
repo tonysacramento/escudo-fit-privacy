@@ -192,6 +192,7 @@ function showWebAccessGate(reason){
   $('marketingExperience').classList.add('hidden');
   $('appExperience').classList.add('hidden');
   $('webAccessGate').classList.remove('hidden');
+  $('onboardingGate')?.classList.add('hidden');
   document.body.classList.remove('is-app','pwa-login-mode');
   document.documentElement.dataset.entry='restricted';
   accountUiReady=false;
@@ -341,6 +342,7 @@ function showMarketing(){
   $('marketingExperience').classList.remove('hidden');
   $('appExperience').classList.add('hidden');
   $('webAccessGate').classList.add('hidden');
+  $('onboardingGate')?.classList.add('hidden');
   document.body.classList.remove('is-app');
   delete document.body.dataset.experience;
   renderInstallAction();
@@ -914,6 +916,7 @@ function hydrateAccountHistory(options={}){
   if(accountHistoryFlight?.accountId===auth?.user?.id)return accountHistoryFlight.task;
   const task=hydrateAccountHistoryOnce(options);
   accountHistoryFlight={accountId:auth?.user?.id,task};
+  void task.then(loaded=>maybeShowOnboarding(loaded===true),()=>{});
   void task.finally(()=>{if(accountHistoryFlight?.task===task)accountHistoryFlight=null;});
   return task;
 }
@@ -1451,19 +1454,52 @@ $('refreshHistoryButton')?.addEventListener('click',async()=>{
   const synced=await hydrateAccountHistory();
   toast(synced?'Histórico da conta atualizado':'Histórico local preservado; consulta pendente');
 });
-$('addWeight').addEventListener('click',async()=>{
-  const v=num($('weightInput').value);
-  if(v<20||v>400)return toast('Informe um peso válido');
+async function registerWeight(v){
   const timestampMs=Date.now();
   const id=crypto.randomUUID?crypto.randomUUID():'web-'+timestampMs;
   const local={id,value:v,at:new Date(timestampMs).toISOString()};
   state.weights=[local,...state.weights].slice(0,200);
   state.waterGoal=waterGoalFromWeight(v);
-  $('weightInput').value='';
   saveState();
   renderApp();
-  const synced=await syncHistoryPatch({weights:[{id,weightKg:v,timestampMs,origin:'PROFILE'}],measurements:[]});
+  return syncHistoryPatch({weights:[{id,weightKg:v,timestampMs,origin:'PROFILE'}],measurements:[]});
+}
+$('addWeight').addEventListener('click',async()=>{
+  const v=num($('weightInput').value);
+  if(v<20||v>400)return toast('Informe um peso válido');
+  $('weightInput').value='';
+  const synced=await registerWeight(v);
   toast(synced?'Peso salvo na sua conta':'Peso salvo; sincronização pendente');
+});
+// First-run profile: asked once, only after the account history was read so a
+// user who already has a weight on another device is never asked again.
+function needsOnboarding(){return state.weights.length===0&&!state.profile?.onboardedAt}
+function maybeShowOnboarding(loaded){
+  const gate=$('onboardingGate');
+  if(!gate)return;
+  if(!loaded||!accountUiReady||!needsOnboarding()){gate.classList.add('hidden');return}
+  if(!gate.classList.contains('hidden'))return;
+  $('onboardingName').value=state.profile?.name||String(auth?.user?.name||'').trim().split(/\s+/)[0]||'';
+  gate.classList.remove('hidden');
+}
+$('onboardingForm')?.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const name=$('onboardingName').value.trim();
+  const height=num($('onboardingHeight').value);
+  const weight=num($('onboardingWeight').value);
+  const fail=text=>setText('onboardingError',text);
+  if(!name)return fail('Diga como você quer ser chamado(a).');
+  if(!(height>=50&&height<=260))return fail('Informe uma altura válida em cm.');
+  if(!(weight>=20&&weight<=400))return fail('Informe um peso válido em kg.');
+  fail('');
+  $('onboardingSave').disabled=true;
+  state.profile={...state.profile,name,onboardedAt:new Date().toISOString()};
+  state.profileHeightCm=Math.round(height);
+  saveState();
+  $('onboardingGate').classList.add('hidden');
+  const synced=await registerWeight(weight);
+  $('onboardingSave').disabled=false;
+  toast(synced?'Perfil salvo na sua conta':'Perfil salvo; sincronização do peso pendente');
 });
 $('saveMeasurements').addEventListener('click',async()=>{
   const date=localDayKey();
@@ -1653,7 +1689,7 @@ $('confirmApplication')?.addEventListener('click',async()=>{
   toast(synced?'Aplicação sincronizada':'Aplicação salva localmente');
 });
 
-$('saveProfile').addEventListener('click',()=>{state.profile={name:$('profileName').value.trim()};saveState();renderApp();toast('Nome atualizado')});
+$('saveProfile').addEventListener('click',()=>{state.profile={...state.profile,name:$('profileName').value.trim()};saveState();renderApp();toast('Nome atualizado')});
 
 document.querySelectorAll('[data-view-link]').forEach(btn=>{
   btn.addEventListener('click',()=>activateView(btn.dataset.viewLink));
