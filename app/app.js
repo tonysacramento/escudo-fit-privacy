@@ -876,9 +876,33 @@ function flushPendingHistory(){
   void task.finally(()=>{if(historyFlushFlight?.task===task)historyFlushFlight=null});
   return task;
 }
+// Water edits only matter by their last value per day, so several pending water-only entries are sent
+// as one (the last position, newest value per date). Done synchronously so nothing can interleave.
+function coalesceWaterOutbox(){
+  const entries=loadHistoryOutbox();
+  const isWaterOnly=entry=>{
+    const keys=Object.keys(entry?.payload||{});
+    return keys.length===1&&keys[0]==='water'&&Array.isArray(entry.payload.water);
+  };
+  const waterEntries=entries.filter(isWaterOnly);
+  if(waterEntries.length<2)return;
+  const latest=new Map();
+  for(const entry of waterEntries){
+    for(const record of entry.payload.water){
+      if(!record?.date)continue;
+      const current=latest.get(record.date);
+      if(!current||Number(record.updatedAtMs||0)>=Number(current.updatedAtMs||0))latest.set(record.date,record);
+    }
+  }
+  const lastId=waterEntries[waterEntries.length-1].id;
+  storeHistoryOutbox(entries
+    .filter(entry=>!isWaterOnly(entry)||entry.id===lastId)
+    .map(entry=>entry.id===lastId?{...entry,payload:{water:[...latest.values()]}}:entry));
+}
 async function flushPendingHistoryOnce(){
   if(!webAccessAllowed()||!auth?.access_token||!auth?.user)return false;
   const owner=auth.user.id;
+  coalesceWaterOutbox();
   const entries=loadHistoryOutbox();
   const blocked=new Set();
   for(const entry of entries){
