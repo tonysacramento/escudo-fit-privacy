@@ -92,3 +92,13 @@ test('ENS campaign gives 14 days and sends its coupon',async()=>{
     await signUp(w);assert.equal(posts[0].promoCode,'ENS');
   }finally{w.close();}
 });
+
+test('Nutron campaign gives 14 days and sends its coupon, and has its own page',async()=>{
+  const {w,posts}=await guest('?promo=nutron');
+  try{
+    assert.equal(w.document.getElementById('trialEyebrow').textContent,'CUPOM Nutron APLICADO');
+    assert.equal(w.document.getElementById('trialSubmit').textContent,'Começar 14 dias grátis');
+    await signUp(w);assert.equal(posts[0].promoCode,'Nutron');
+  }finally{w.close();}
+  assert.match(readFileSync('app/campanhas/nutron/index.html','utf8'),/href="\.\.\/\.\.\/\?promo=Nutron#trialSection"/);
+});
