@@ -1,8 +1,8 @@
-const CACHE='escudo-fit-web-v61-onboarding-2';
+const CACHE='escudo-fit-web-v61-onboarding-3';
 const ASSETS=[
   './',
   './index.html',
-  './styles.css?v=web-v43-sync-recovery-33',
+  './styles.css?v=web-v43-sync-recovery-34',
   './history-sync-contract.js?v=web-v43-sync-recovery-31',
   './history-backup-bridge.js?v=web-v43-sync-recovery-32',
   './web-reminders.js?v=web-v43-sync-recovery-21',
@@ -12,6 +12,7 @@ const ASSETS=[
   './body-map.js?v=web-v43-sync-recovery-20',
   './android-icon.svg',
   './icon-approved-v43.png',
+  './mascote-escudo-fit.webp',
   './splash-approved-v43.png',
   './brand-mark-approved-v44.png',
   './brand-splash-v45.png',
