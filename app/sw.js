@@ -1,4 +1,4 @@
-const CACHE='escudo-fit-web-v61-onboarding-3';
+const CACHE='escudo-fit-web-v61-onboarding-4';
 const ASSETS=[
   './',
   './index.html',
