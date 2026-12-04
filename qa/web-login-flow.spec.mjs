@@ -954,8 +954,8 @@ test('non-Gmail signup is routed to Web-only access', async ({ page }) => {
   await page.locator('#trialLgpd').check();
   await page.locator('#trialForm').evaluate(form => form.requestSubmit());
 
-  await expect(page.locator('#trialStatus')).toContainText('acesso pela Web');
-  await expect(page.locator('#trialLoginButton')).toBeHidden();
+  await expect(page.locator('#trialStatus')).toContainText('Usar meu endereço de e-mail atual');
+  await expect(page.locator('#trialLoginButton')).toBeVisible();
   await expect(page.locator('#trialAndroidButton')).toBeHidden();
 });
 
