@@ -1479,6 +1479,8 @@ function maybeShowOnboarding(loaded){
   if(!gate)return;
   if(!loaded||!accountUiReady||!needsOnboarding()){gate.classList.add('hidden');return}
   if(!gate.classList.contains('hidden'))return;
+  // Let the brand intro finish so the mascot entrance is actually seen.
+  if($('brandIntro')){setTimeout(()=>maybeShowOnboarding(loaded),150);return}
   $('onboardingName').value=state.profile?.name||String(auth?.user?.name||'').trim().split(/\s+/)[0]||'';
   gate.classList.remove('hidden');
 }

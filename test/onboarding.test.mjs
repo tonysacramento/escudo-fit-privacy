@@ -32,6 +32,7 @@ async function boot({history}){
     else if(path.endsWith('/history/sync')){posts.push(JSON.parse(options.body||'{}'));data={synced:true};}
     return {ok:true,status:200,json:async()=>data};
   };
+  window.document.getElementById('brandIntro')?.remove();
   window.eval(contract);window.eval(bridge);window.eval(reminders);window.eval(js);
   await pause();
   return {window,posts,get:id=>window.document.getElementById(id)};
