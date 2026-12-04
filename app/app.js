@@ -313,8 +313,8 @@ async function registerQuickTrial(event){
       $('trialLoginButton')?.classList.remove('hidden');
       $('trialAndroidButton')?.classList.remove('hidden');
     }else{
-      setTrialStatus('Cadastro concluído. Este e-mail foi registrado para acesso pela Web. A validação do e-mail será feita no fluxo Web; não é necessário usar a Play Store.');
-      $('trialLoginButton')?.classList.add('hidden');
+      setTrialStatus('Cadastro concluído. Para entrar, use uma Conta Google criada com este mesmo e-mail: na tela de login do Google, escolha Criar conta e depois Usar meu endereço de e-mail atual. Seus '+TRIAL_DAYS+' dias grátis começam no primeiro login.');
+      $('trialLoginButton')?.classList.remove('hidden');
       $('trialAndroidButton')?.classList.add('hidden');
     }
     if(button)button.classList.add('hidden');
