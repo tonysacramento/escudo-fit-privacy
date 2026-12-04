@@ -24,7 +24,7 @@
   <title>Escudo Fit Web</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-approved-v43.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-32">
+  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-34">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -215,6 +215,21 @@
       <button id="webAccessLogout" class="button button-ghost full-width" type="button">Trocar Conta Google</button>
       <p class="web-access-privacy">Seus registros não serão excluídos ao encerrar o teste. <a href="../support.html">Suporte</a></p>
     </div>
+  </section>
+
+  <section id="onboardingGate" class="web-access-gate hidden" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+    <form id="onboardingForm" class="web-access-panel" novalidate>
+      <img src="./mascote-escudo-fit.webp" alt="Mascote do Escudo Fit, um escudo sorridente fazendo joinha" class="onboarding-mascot" width="700" height="708">
+      <span class="eyebrow">BEM-VINDO(A)</span>
+      <h1 id="onboardingTitle">Vamos montar o seu perfil</h1>
+      <p>Com o seu peso, o Escudo Fit calcula as metas diárias de água e proteína. Leva menos de um minuto e você só informa uma vez.</p>
+      <label class="app-field">Como você quer ser chamado(a)?<input id="onboardingName" type="text" maxlength="60" autocomplete="given-name" placeholder="Seu nome ou apelido"></label>
+      <label class="app-field">Altura em cm<input id="onboardingHeight" type="number" min="50" max="260" step="1" inputmode="numeric" placeholder="Ex.: 165"></label>
+      <label class="app-field">Peso atual em kg<input id="onboardingWeight" type="number" min="20" max="400" step="0.01" inputmode="decimal" placeholder="Ex.: 70,5"></label>
+      <p id="onboardingError" class="web-access-hint" role="alert"></p>
+      <button id="onboardingSave" class="button button-primary full-width" type="submit">Começar</button>
+      <p class="web-access-privacy">Seu peso fica salvo na sua conta e você pode alterá-lo quando quiser na aba Peso.</p>
+    </form>
   </section>
 
   <section id="appExperience" class="app-experience hidden" aria-live="polite">
@@ -815,7 +830,7 @@
   <script src="./web-reminders.js?v=web-v43-sync-recovery-21" defer></script>
   <script src="./monthly-summary.js?v=web-v43-sync-recovery-4" defer></script>
   <script src="./hevy-link.js?v=web-hevy-3" defer></script>
-  <script src="./app.js?v=web-v43-sync-recovery-47" defer></script>
+  <script src="./app.js?v=web-v43-sync-recovery-49" defer></script>
 </body>
 </html>
 
