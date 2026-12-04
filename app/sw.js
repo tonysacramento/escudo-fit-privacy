@@ -1,4 +1,4 @@
-const CACHE='escudo-fit-web-v62-campaign-nutron-3';
+const CACHE='escudo-fit-web-v62-nutrition-layout-1';
 const ASSETS=[
   './',
   './index.html',
