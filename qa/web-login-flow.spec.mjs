@@ -1015,7 +1015,7 @@ test('web application registration syncs to account history', async ({ page }) =
     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({mode:'PREMIUM',source:'ADMIN_GRANT',isActive:true,expiresAt:null,revalidateAfter:null})});
   });
   await page.route('https://escudo-fit-api-v38-835029473980.us-central1.run.app/api/v38/history', async route => {
-    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({weights:[],measurements:[],applications:[],water:[]})});
+    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({weights:[{id:'qa-w1',weightKg:70,timestampMs:Date.now()-60000,origin:'PROFILE'}],measurements:[],applications:[],water:[]})});
   });
 
   let captured=null;
