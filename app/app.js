@@ -1958,10 +1958,15 @@ $('hevyConnectButton')?.addEventListener('click',()=>{
   });
 });
 $('hevySyncButton')?.addEventListener('click',()=>hevyRun('Sincronizando…',async()=>{
+  const before=new Set((Array.isArray(state.activities)?state.activities:[]).map(a=>a.id));
   const r=await hevyCall('/hevy/sync',{method:'POST'});
   hevyUi.status=r;hevyRender();
   if(r.skipped==='TOO_SOON')hevySet('Já sincronizado há pouco. Tente de novo em alguns minutos.');
-  else{await hevyRefreshMovement();hevySet((r.imported?r.imported+' treino(s) importado(s). ':'Nenhum treino novo. ')+window.EscudoHevyLink.statusText(r))}
+  else{
+    await hevyRefreshMovement();
+    const fresh=hevyNewWorkouts(before); // the server's "imported" also counts workouts this device already has
+    hevySet((fresh.count?hevyImportText(fresh.count,fresh.days)+'. ':'Nenhum treino novo. ')+window.EscudoHevyLink.statusText(r));
+  }
 }));
 $('hevyDisconnectButton')?.addEventListener('click',()=>{
   if(!confirm('Desconectar o Hevy e apagar a chave guardada? Os treinos já importados continuam no histórico.'))return;

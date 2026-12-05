@@ -78,3 +78,19 @@ test('nothing Hevy-related is requested while the page is hidden',async()=>{
 test('manual sync button stays available',()=>{
   assert.match(html,/id="hevySyncButton"[^>]*>SINCRONIZAR AGORA/);
 });
+
+test('manual button says "Nenhum treino novo" when the server only re-read a known workout, and names new ones with their date',async()=>{
+  const known=await boot({hevy:{status:{connected:true,allowed:true,lastSyncMs:Date.now()-60_000},imported:1},already:true});
+  try{
+    known.window.document.getElementById('hevySyncButton').click();
+    await pause(200);
+    assert.equal(known.syncs(),1);
+    assert.match(known.window.document.getElementById('hevyStatus').textContent,/^Nenhum treino novo\./);
+  }finally{known.window.close()}
+  const fresh=await boot({hevy:{status:{connected:true,allowed:true,lastSyncMs:Date.now()-60_000},imported:1}});
+  try{
+    fresh.window.document.getElementById('hevySyncButton').click();
+    await pause(200);
+    assert.match(fresh.window.document.getElementById('hevyStatus').textContent,/^1 treino importado do Hevy \(04\/12\)\./);
+  }finally{fresh.window.close()}
+});
