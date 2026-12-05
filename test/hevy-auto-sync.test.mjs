@@ -10,7 +10,7 @@ const js=readFileSync('app/app.js','utf8');
 const libs=['history-sync-contract.js','history-backup-bridge.js','web-reminders.js','hevy-link.js'].map(f=>readFileSync('app/'+f,'utf8'));
 const pause=(ms=80)=>new Promise(resolve=>setTimeout(resolve,ms));
 
-async function boot({hevy,visible=true,already=false}){
+async function boot({hevy,visible=true,already=false,delay=0,wait=250}){
   let synced=already;
   const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
   const {window}=dom;
@@ -38,8 +38,9 @@ async function boot({hevy,visible=true,already=false}){
     return {ok:true,status:200,json:async()=>data};
   };
   for(const lib of libs)window.eval(lib);
+  window.__hevyAutoDelayMs=delay;
   window.eval(js);
-  await pause(250);
+  await pause(wait);
   return {window,calls,syncs:()=>calls.filter(c=>c==='POST /hevy/sync').length};
 }
 
@@ -93,4 +94,16 @@ test('manual button says "Nenhum treino novo" when the server only re-read a kno
     await pause(200);
     assert.match(fresh.window.document.getElementById('hevyStatus').textContent,/^1 treino importado do Hevy \(04\/12\)\./);
   }finally{fresh.window.close()}
+});
+
+test('the automatic sync waits a few seconds after opening, so it stays out of the opening requests',async()=>{
+  const early=await boot({hevy:{status:{connected:true,allowed:true,lastSyncMs:0},imported:1},delay:700,wait:300});
+  try{
+    assert.ok(!early.calls.some(c=>/\/hevy/.test(c)),'no Hevy request before the delay: '+early.calls.join(' | '));
+    assert.ok(early.calls.some(c=>/\/history$/.test(c)),'the opening requests ran first');
+    await pause(900);
+    assert.equal(early.syncs(),1,'sync runs after the delay: '+early.calls.join(' | '));
+    const order=early.calls.map(c=>/\/hevy\/sync/.test(c)?'S':/\/history$/.test(c)?'H':'').join('');
+    assert.ok(order.indexOf('H')<order.indexOf('S'),'history is requested before the sync');
+  }finally{early.window.close()}
 });

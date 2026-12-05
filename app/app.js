@@ -368,7 +368,7 @@ function showApp(){
   activateView('home');
   // One authoritative hydration path prevents a slower duplicate request from
   // overwriting local records that have not synchronized yet.
-  void hydrateAccountHistory().finally(()=>{void hevyAutoSync()});
+  void hydrateAccountHistory().finally(()=>{hevyAutoSyncSoon()});
   window.scrollTo({top:0,behavior:'instant'});
 }
 
@@ -1921,6 +1921,19 @@ function hevyImportText(count,days){
   return what+' ('+(days.length===1?days[0]:days.slice(0,-1).join(', ')+' e '+days[days.length-1])+')';
 }
 const HEVY_AUTO_GAP_MS=15*60_000;
+// The API serves one request at a time (one instance, concurrency 1), and a Hevy sync takes seconds. Waiting a few
+// seconds after opening, and for any history request in flight, keeps the sync out of the opening path.
+const HEVY_AUTO_DELAY_MS=Number(window.__hevyAutoDelayMs)>=0?Number(window.__hevyAutoDelayMs):8000;
+let hevyAutoTimer=null;
+function hevyAutoSyncSoon(){
+  if(hevyAutoTimer!==null)return;
+  if(hevyUi.userId===auth?.user?.id&&Date.now()-(hevyUi.lastAutoMs||0)<HEVY_AUTO_GAP_MS)return;
+  hevyAutoTimer=setTimeout(async()=>{
+    hevyAutoTimer=null;
+    try{await accountHistoryFlight?.task}catch{}
+    void hevyAutoSync();
+  },HEVY_AUTO_DELAY_MS);
+}
 async function hevyAutoSync(){
   if(!window.EscudoHevyLink||!auth?.access_token||!auth?.user?.id||!accountUiReady||!webAccessAllowed())return;
   if(document.visibilityState!=='visible'||navigator.onLine===false||hevyUi.busy||hevyUi.auto)return;
@@ -2199,7 +2212,7 @@ function refreshVisibleAccountHistory(){
   webReminderUI?.tick();
   if(navigator.onLine===false)return;
   void hydrateAccountHistory({silent:true});
-  void hevyAutoSync();
+  hevyAutoSyncSoon();
 }
 window.addEventListener('focus',refreshVisibleAccountHistory);
 window.addEventListener('online',refreshVisibleAccountHistory);
