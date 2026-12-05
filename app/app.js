@@ -368,7 +368,7 @@ function showApp(){
   activateView('home');
   // One authoritative hydration path prevents a slower duplicate request from
   // overwriting local records that have not synchronized yet.
-  void hydrateAccountHistory();
+  void hydrateAccountHistory().finally(()=>{void hevyAutoSync()});
   window.scrollTo({top:0,behavior:'instant'});
 }
 
@@ -1891,6 +1891,30 @@ async function hevyRun(label,job){
 async function hevyRefreshMovement(){
   try{await hydrateAccountHistory({silent:true})}catch{}
 }
+// Automatic Hevy import (owner request, 05/12): while the app is open and visible, connected accounts import new
+// workouts on their own, at most once per 15 min (same gap the server enforces). Silent unless something was imported.
+// Nothing runs while the app is closed or hidden.
+const HEVY_AUTO_GAP_MS=15*60_000;
+async function hevyAutoSync(){
+  if(!window.EscudoHevyLink||!auth?.access_token||!auth?.user?.id||!accountUiReady||!webAccessAllowed())return;
+  if(document.visibilityState!=='visible'||navigator.onLine===false||hevyUi.busy||hevyUi.auto)return;
+  if(hevyUi.userId!==auth.user.id){hevyUi.userId=auth.user.id;hevyUi.status=null;hevyUi.lastAutoMs=0}
+  const now=Date.now();
+  if(now-(hevyUi.lastAutoMs||0)<HEVY_AUTO_GAP_MS)return;
+  hevyUi.lastAutoMs=now;hevyUi.auto=true;
+  try{
+    if(!hevyUi.status?.connected){hevyUi.status=await hevyCall('/hevy');hevyRender()}
+    const st=hevyUi.status;
+    if(!st?.connected||st.allowed===false)return;
+    if(st.lastSyncMs&&now-st.lastSyncMs<HEVY_AUTO_GAP_MS)return;
+    const r=await hevyCall('/hevy/sync',{method:'POST'});
+    hevyUi.status=r;hevyRender();
+    if(r.skipped||!r.imported)return;
+    await hevyRefreshMovement();
+    toast(r.imported===1?'1 treino importado do Hevy':r.imported+' treinos importados do Hevy');
+  }catch{/* silent: the manual button explains errors */}
+  finally{hevyUi.auto=false}
+}
 $('hevyConnectButton')?.addEventListener('click',()=>{
   const L=window.EscudoHevyLink,input=$('hevyKeyInput'),key=String(input?.value||'').trim();
   if(!L.isKey(key)){hevySet(L.errorText('HEVY_KEY_INVALID'));return}
@@ -2141,6 +2165,7 @@ function refreshVisibleAccountHistory(){
   webReminderUI?.tick();
   if(navigator.onLine===false)return;
   void hydrateAccountHistory({silent:true});
+  void hevyAutoSync();
 }
 window.addEventListener('focus',refreshVisibleAccountHistory);
 window.addEventListener('online',refreshVisibleAccountHistory);
