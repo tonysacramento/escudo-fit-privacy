@@ -48,9 +48,11 @@ const viewHtml=name=>{const a=html.indexOf(`<section class="app-view" data-view=
 const order=(section,ids)=>ids.map(id=>{const i=section.indexOf(id);assert.ok(i>=0,id+' presente');return i});
 const ascending=list=>list.every((n,i)=>i===0||list[i-1]<n);
 
-test('na tela de movimento os passos e o registro de atividade vêm antes do resumo do mês',()=>{
-  const pos=order(viewHtml('activities'),['id="activityShieldBadge"','id="activityStepsInput"','id="addActivity"','id="monthlySummaryCard"','id="activityHistory"']);
-  assert.ok(ascending(pos),'ordem: escudo, passos, registrar, resumo do mês, histórico');
+test('na tela de movimento as atividades de hoje e o registro vêm antes do resumo do mês, sem passos manuais',()=>{
+  const pos=order(viewHtml('activities'),['id="activityShieldBadge"','id="activityHistory"','id="addActivity"','id="monthlySummaryCard"','id="activityHistoryPrevious"']);
+  assert.ok(ascending(pos),'ordem: escudo, atividades de hoje, registrar, resumo do mês, histórico anterior');
+  assert.ok(!viewHtml('activities').includes('activityStepsInput'),'sem campo de passos manuais');
+  assert.ok(viewHtml('activities').includes('id="activityDeviceSteps"'),'continua mostrando os passos do celular');
 });
 
 test('na tela de aplicação o mapa e o confirmar vêm antes do resumo do mês, e o aviso de não registradas continua no alto',()=>{
