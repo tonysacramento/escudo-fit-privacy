@@ -63,9 +63,21 @@ test('Weather is opt-in, uses rounded coordinates and shows on the main card',as
   w.close();
 });
 
-test('Movement card shows workouts imported from the phone (Hevy, Samsung Health… via Health Connect)',async()=>{
-  const {w,get}=await boot({records:[['STRENGTH',45]],ids:['hc-abc']});
-  assert.ok(!get('movementWorkouts').classList.contains('hidden'));
-  assert.match(get('movementWorkouts').textContent,/🏋️ Musculação • 45 min • \d\d:\d\d • via Health Connect/);
-  w.close();
+test('phone walking minutes read "(passos do dia)"; Hevy is named; other Health Connect imports stay unlabeled',async()=>{
+  const walk=await boot({records:[['WALKING',11]],ids:['hc-walk']});
+  assert.match(walk.get('movementWorkouts').textContent,/🏋️ Caminhada • 11 min \(passos do dia\) • \d\d:\d\d$/);
+  assert.match(walk.get('activityHistory').textContent,/Caminhada • 11 min \(passos do dia\)/);
+  walk.w.close();
+  const manual=await boot({records:[['WALKING',30]],ids:['manual-1']});
+  assert.doesNotMatch(manual.get('activityHistory').textContent,/passos do dia|Hevy/);
+  manual.w.close();
+  const hc=await boot({records:[['STRENGTH',45]],ids:['hc-abc']});
+  assert.ok(!hc.get('movementWorkouts').classList.contains('hidden'));
+  assert.match(hc.get('movementWorkouts').textContent,/🏋️ Musculação • 45 min • \d\d:\d\d$/);
+  assert.doesNotMatch(hc.get('movementWorkouts').textContent,/Health Connect|Hevy/);
+  hc.w.close();
+  const hevy=await boot({records:[['STRENGTH',47]],ids:['hevy-abc']});
+  assert.match(hevy.get('movementWorkouts').textContent,/🏋️ Musculação • 47 min \(Hevy\) • \d\d:\d\d$/);
+  assert.match(hevy.get('activityHistory').textContent,/Musculação • 47 min \(Hevy\)/);
+  hevy.w.close();
 });

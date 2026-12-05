@@ -11,6 +11,7 @@ const libs=['history-sync-contract.js','history-backup-bridge.js','web-reminders
 const pause=(ms=80)=>new Promise(resolve=>setTimeout(resolve,ms));
 
 async function boot({hevy,visible=true}){
+  let synced=false;
   const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
   const {window}=dom;
   window.scrollTo=()=>{};
@@ -27,10 +28,11 @@ async function boot({hevy,visible=true}){
     let data={};
     if(path.endsWith('/entitlement/me'))data={mode:'PREMIUM'};
     else if(path.endsWith('/me'))data={user:{id:'qa-user',email:'qa@example.invalid',name:'QA'}};
-    else if(path.endsWith('/history'))data={weights:[{id:'w1',weightKg:80,timestampMs:Date.now()-1000,origin:'PROFILE'}]};
+    else if(path.endsWith('/history'))data={weights:[{id:'w1',weightKg:80,timestampMs:Date.now()-1000,origin:'PROFILE'}],
+      movement:synced?[{date:'2026-12-04',updatedAtMs:Date.now(),records:[{id:'hevy-abc',activityType:'STRENGTH',durationMinutes:45,timestampMs:new Date(2026,11,4,21,1).getTime()}]}]:[]};
     else if(path.endsWith('/history/backup'))data={revision:0,entries:[]};
     else if(path.endsWith('/history/sync'))data={synced:true};
-    else if(path.endsWith('/hevy/sync'))data={connected:true,allowed:true,imported:hevy.imported,lastSyncMs:Date.now()};
+    else if(path.endsWith('/hevy/sync')){synced=true;data={connected:true,allowed:true,imported:hevy.imported,lastSyncMs:Date.now()};}
     else if(path.endsWith('/hevy'))data=hevy.status;
     else throw new Error('Unexpected API path '+path);
     return {ok:true,status:200,json:async()=>data};
@@ -45,7 +47,7 @@ test('connected Hevy imports automatically once on open, tells it discreetly, an
   const {window,calls,syncs}=await boot({hevy:{status:{connected:true,allowed:true,lastSyncMs:Date.now()-3600_000},imported:1}});
   try{
     assert.equal(syncs(),1,calls.join(' | '));
-    assert.equal(window.document.getElementById('toast').textContent,'1 treino importado do Hevy');
+    assert.equal(window.document.getElementById('toast').textContent,'1 treino importado do Hevy (04/12)');
     window.dispatchEvent(new window.Event('focus'));
     window.document.dispatchEvent(new window.Event('visibilitychange'));
     await pause();

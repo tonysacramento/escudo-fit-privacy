@@ -577,12 +577,12 @@ function renderApp(){
   renderDeviceSteps(today);
   if($('activityHistory'))$('activityHistory').innerHTML=todayActivities
     .sort((a,b)=>new Date(b.at)-new Date(a.at))
-    .map(item=>'<div class="history-row"><span>'+escapeText(activityLabels[item.type]||item.type)+(item.duration?' • '+Number(item.duration)+' min':'')+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
+    .map(item=>'<div class="history-row"><span>'+escapeText(activityLine(item))+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
     .join('')||'<small class="muted">Nenhuma atividade registrada hoje.</small>';
   if($('activityHistoryPrevious'))$('activityHistoryPrevious').innerHTML=(Array.isArray(state.activities)?state.activities:[])
     .filter(item=>localDayKey(item.at)!==today)
     .slice().sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,20)
-    .map(item=>'<div class="history-row"><span>'+escapeText(activityLabels[item.type]||item.type)+(item.duration?' • '+Number(item.duration)+' min':'')+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
+    .map(item=>'<div class="history-row"><span>'+escapeText(activityLine(item))+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
     .join('')||'<small class="muted">Nenhuma atividade anterior sincronizada.</small>';
 
   if($('applicationHistory'))$('applicationHistory').innerHTML=(Array.isArray(state.applications)?state.applications:[])
@@ -680,7 +680,7 @@ function renderApp(){
 
   if($('movementHistoryList'))$('movementHistoryList').innerHTML=(Array.isArray(state.activities)?state.activities:[])
     .slice().sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,12)
-    .map(item=>'<div class="history-row"><span>'+escapeText(activityLabels[item.type]||item.type)+(item.duration?' • '+Number(item.duration)+' min':'')+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
+    .map(item=>'<div class="history-row"><span>'+escapeText(activityLine(item))+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
     .join('')||'<small class="muted">Nenhum movimento sincronizado ainda.</small>';
 
   if($('nutritionHistoryList')){
@@ -1844,6 +1844,14 @@ for(const id of ['weatherEnable','heroWeatherEnable'])$(id)?.addEventListener('c
 // Movement card (owner request, 26/11): today's workouts brought from the phone. The Android app
 // imports them from Health Connect (Hevy, Samsung Health…) with ids "hc-…"; the account keeps type and
 // duration only, so the card names the channel, not the source app.
+// Activity text for lists: "Caminhada • 11 min"; only workouts that came from the Hevy link name their source
+// ("Musculação • 47 min (Hevy)"). The phone's walking minutes (Health Connect, built from the day's steps) read
+// "Caminhada • 11 min (passos do dia)". Other Health Connect imports stay unlabeled: most people do not know that name.
+function activityLine(item){
+  const id=String(item.id||'');
+  const source=/^hevy-/.test(id)?' (Hevy)':/^hc-/.test(id)&&item.type==='WALKING'?' (passos do dia)':'';
+  return (activityLabels[item.type]||item.type)+(item.duration?' • '+Number(item.duration)+' min':'')+source;
+}
 function renderMovementWorkouts(todayActivities){
   const box=$('movementWorkouts'); if(!box)return;
   const imported=todayActivities.filter(item=>/^(hc|hevy)-/.test(String(item.id||'')))
@@ -1851,7 +1859,7 @@ function renderMovementWorkouts(todayActivities){
   box.classList.toggle('hidden',!imported.length);
   box.replaceChildren(...imported.slice(0,3).map(item=>{
     const p=document.createElement('p');
-    p.textContent=`🏋️ ${activityLabels[item.type]||item.type}${item.duration?' • '+Number(item.duration)+' min':''} • ${new Date(item.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} • via ${window.EscudoHevyLink?.importedSource(item.id)||'Health Connect'}`;
+    p.textContent=`🏋️ ${activityLine(item)} • ${new Date(item.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;
     return p;
   }));
 }
@@ -1894,6 +1902,21 @@ async function hevyRefreshMovement(){
 // Automatic Hevy import (owner request, 05/12): while the app is open and visible, connected accounts import new
 // workouts on their own, at most once per 15 min (same gap the server enforces). Silent unless something was imported.
 // Nothing runs while the app is closed or hidden.
+// Which days the freshly imported Hevy workouts belong to ("dd/mm"), so the notice never reads like "today".
+function hevyNewDays(beforeIds){
+  const days=new Set();
+  for(const a of Array.isArray(state.activities)?state.activities:[]){
+    if(!/^hevy-/.test(String(a?.id||''))||beforeIds.has(a.id))continue;
+    const key=/^\d{4}-\d{2}-\d{2}$/.test(String(a.date||''))?a.date:localDayKey(a.at);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(key))days.add(key.slice(8,10)+'/'+key.slice(5,7));
+  }
+  return [...days].sort((x,y)=>x.slice(3)===y.slice(3)?x.slice(0,2)-y.slice(0,2):x.slice(3)-y.slice(3));
+}
+function hevyImportText(count,days){
+  const what=count===1?'1 treino importado do Hevy':count+' treinos importados do Hevy';
+  if(!days.length||days.length>3)return what;
+  return what+' ('+(days.length===1?days[0]:days.slice(0,-1).join(', ')+' e '+days[days.length-1])+')';
+}
 const HEVY_AUTO_GAP_MS=15*60_000;
 async function hevyAutoSync(){
   if(!window.EscudoHevyLink||!auth?.access_token||!auth?.user?.id||!accountUiReady||!webAccessAllowed())return;
@@ -1907,11 +1930,12 @@ async function hevyAutoSync(){
     const st=hevyUi.status;
     if(!st?.connected||st.allowed===false)return;
     if(st.lastSyncMs&&now-st.lastSyncMs<HEVY_AUTO_GAP_MS)return;
+    const before=new Set((Array.isArray(state.activities)?state.activities:[]).map(a=>a.id));
     const r=await hevyCall('/hevy/sync',{method:'POST'});
     hevyUi.status=r;hevyRender();
     if(r.skipped||!r.imported)return;
     await hevyRefreshMovement();
-    toast(r.imported===1?'1 treino importado do Hevy':r.imported+' treinos importados do Hevy');
+    toast(hevyImportText(r.imported,hevyNewDays(before)));
   }catch{/* silent: the manual button explains errors */}
   finally{hevyUi.auto=false}
 }
