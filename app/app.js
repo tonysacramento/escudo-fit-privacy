@@ -577,12 +577,12 @@ function renderApp(){
   renderDeviceSteps(today);
   if($('activityHistory'))$('activityHistory').innerHTML=todayActivities
     .sort((a,b)=>new Date(b.at)-new Date(a.at))
-    .map(item=>'<div class="history-row"><span>'+escapeText(activityLabels[item.type]||item.type)+(item.duration?' • '+Number(item.duration)+' min':'')+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
+    .map(item=>'<div class="history-row"><span>'+escapeText(activityLine(item))+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
     .join('')||'<small class="muted">Nenhuma atividade registrada hoje.</small>';
   if($('activityHistoryPrevious'))$('activityHistoryPrevious').innerHTML=(Array.isArray(state.activities)?state.activities:[])
     .filter(item=>localDayKey(item.at)!==today)
     .slice().sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,20)
-    .map(item=>'<div class="history-row"><span>'+escapeText(activityLabels[item.type]||item.type)+(item.duration?' • '+Number(item.duration)+' min':'')+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
+    .map(item=>'<div class="history-row"><span>'+escapeText(activityLine(item))+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
     .join('')||'<small class="muted">Nenhuma atividade anterior sincronizada.</small>';
 
   if($('applicationHistory'))$('applicationHistory').innerHTML=(Array.isArray(state.applications)?state.applications:[])
@@ -680,7 +680,7 @@ function renderApp(){
 
   if($('movementHistoryList'))$('movementHistoryList').innerHTML=(Array.isArray(state.activities)?state.activities:[])
     .slice().sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,12)
-    .map(item=>'<div class="history-row"><span>'+escapeText(activityLabels[item.type]||item.type)+(item.duration?' • '+Number(item.duration)+' min':'')+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
+    .map(item=>'<div class="history-row"><span>'+escapeText(activityLine(item))+'</span><strong>'+fmtDate(item.at)+'</strong></div>')
     .join('')||'<small class="muted">Nenhum movimento sincronizado ainda.</small>';
 
   if($('nutritionHistoryList')){
@@ -1844,6 +1844,11 @@ for(const id of ['weatherEnable','heroWeatherEnable'])$(id)?.addEventListener('c
 // Movement card (owner request, 26/11): today's workouts brought from the phone. The Android app
 // imports them from Health Connect (Hevy, Samsung Health…) with ids "hc-…"; the account keeps type and
 // duration only, so the card names the channel, not the source app.
+// Activity text for lists: "Caminhada • 11 min"; only workouts that came from the Hevy link name their source
+// ("Musculação • 47 min (Hevy)"). Health Connect imports stay unlabeled: most people do not know that name.
+function activityLine(item){
+  return (activityLabels[item.type]||item.type)+(item.duration?' • '+Number(item.duration)+' min':'')+(/^hevy-/.test(String(item.id||''))?' (Hevy)':'');
+}
 function renderMovementWorkouts(todayActivities){
   const box=$('movementWorkouts'); if(!box)return;
   const imported=todayActivities.filter(item=>/^(hc|hevy)-/.test(String(item.id||'')))
@@ -1851,7 +1856,7 @@ function renderMovementWorkouts(todayActivities){
   box.classList.toggle('hidden',!imported.length);
   box.replaceChildren(...imported.slice(0,3).map(item=>{
     const p=document.createElement('p');
-    p.textContent=`🏋️ ${activityLabels[item.type]||item.type}${item.duration?' • '+Number(item.duration)+' min':''} • ${new Date(item.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} • via ${window.EscudoHevyLink?.importedSource(item.id)||'Health Connect'}`;
+    p.textContent=`🏋️ ${activityLine(item)} • ${new Date(item.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;
     return p;
   }));
 }
