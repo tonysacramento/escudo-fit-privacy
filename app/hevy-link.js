@@ -46,7 +46,7 @@
   }
   const HINTS={
     ios:'Conecte o Hevy em Perfil → Hevy para trazer seus treinos.',
-    android:'Seus treinos do Hevy entram pelo Health Connect. Se preferir, conecte em Perfil → Hevy.',
+    android:'Conecte o Hevy em Perfil → Hevy para trazer seus treinos.',
   };
   const hintText=kind=>HINTS[kind]||'';
   function applyHint(doc,nav){

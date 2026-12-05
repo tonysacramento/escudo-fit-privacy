@@ -50,8 +50,8 @@ test('card is hidden by default, never persists the key and is cached by the ser
   assert.match(html,/id="hevyConsent" type="checkbox"/);
   assert.ok(!/localStorage\.setItem\([^)]*[Hh]evy[^)]*[Kk]ey/.test(app),'chave nunca vai ao localStorage');
   assert.ok(!/(local|session)Storage[^;\n]*hevyKeyInput/.test(app));
-  assert.match(sw,/hevy-link\.js\?v=web-hevy-3/);
-  assert.match(html,/hevy-link\.js\?v=web-hevy-3/);
+  assert.match(sw,/hevy-link\.js\?v=web-hevy-4/);
+  assert.match(html,/hevy-link\.js\?v=web-hevy-4/);
   const ver=html.match(/app\.js\?v=([\w-]+)/)[1];
   assert.ok(sw.includes('app.js?v='+ver),'sw e index apontam para a mesma revisão do app.js');
 });
@@ -82,7 +82,8 @@ test('texto de ajuda por tipo de aparelho',()=>{
   assert.equal(H.deviceKind(null),'other');
   assert.match(H.hintText('ios'),/Perfil → Hevy/);
   assert.doesNotMatch(H.hintText('ios'),/Health Connect/);
-  assert.match(H.hintText('android'),/Health Connect/);
+  assert.match(H.hintText('android'),/Perfil → Hevy/);
+  assert.doesNotMatch(H.hintText('android'),/Health Connect/);
   assert.equal(H.hintText('other'),'');
 });
 
@@ -92,11 +93,13 @@ test('aplica o texto só quando o aparelho é conhecido e mantém o geral nos ou
   let t=make();H.applyHint(t.doc,{userAgent:'iPhone',platform:'iPhone',maxTouchPoints:5});
   assert.match(t.el.textContent,/Perfil → Hevy/);
   t=make();H.applyHint(t.doc,{userAgent:'Android',platform:'Linux',maxTouchPoints:5});
-  assert.match(t.el.textContent,/Health Connect/);
+  assert.match(t.el.textContent,/Perfil → Hevy/);
+  assert.doesNotMatch(t.el.textContent,/Health Connect/);
   t=make();H.applyHint(t.doc,{userAgent:'Windows',platform:'Win32',maxTouchPoints:0});
   assert.equal(t.el.textContent,general);
   assert.doesNotThrow(()=>H.applyHint({getElementById:()=>null},{userAgent:'iPhone'}));
   assert.match(html,/id="monthlyHevyHint"/);
+  assert.doesNotMatch(html,/id="monthlyHevyHint">[^<]*Health Connect/);
 });
 
 test('plano vitalício não mostra cancelamento e reembolso; os demais mostram',()=>{
