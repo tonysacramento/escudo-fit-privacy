@@ -1,4 +1,4 @@
-const CACHE='escudo-fit-web-v62-activity-source-2';
+const CACHE='escudo-fit-web-v62-hevy-hint-1';
 const ASSETS=[
   './',
   './index.html',
@@ -7,7 +7,7 @@ const ASSETS=[
   './history-backup-bridge.js?v=web-v43-sync-recovery-32',
   './web-reminders.js?v=web-v43-sync-recovery-21',
   './monthly-summary.js?v=web-v43-sync-recovery-4',
-  './hevy-link.js?v=web-hevy-3',
+  './hevy-link.js?v=web-hevy-4',
   './app.js?v=web-v43-sync-recovery-59',
   './body-map.js?v=web-v43-sync-recovery-20',
   './android-icon.svg',
