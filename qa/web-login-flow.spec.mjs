@@ -1060,12 +1060,14 @@ test('connected Hevy imports automatically on open without pressing the button',
       refresh_token:'qa-hevy-refresh'
     }));
   });
+  let syncs=0;
   const json = body => ({status:200,contentType:'application/json',body:JSON.stringify(body)});
   await page.route(API+'/me', r => r.fulfill(json({user:{id:'qa-hevy-auto',email:'qa.hevy.auto@example.com',name:'QA Hevy'}})));
   await page.route(API+'/entitlement/me', r => r.fulfill(json({mode:'PREMIUM',source:'ADMIN_GRANT',isActive:true,expiresAt:null,revalidateAfter:null})));
-  await page.route(API+'/history', r => r.fulfill(json({weights:[{id:'qa-w1',weightKg:70,timestampMs:Date.now()-60000,origin:'PROFILE'}],measurements:[],applications:[],water:[]})));
+  await page.route(API+'/history', r => r.fulfill(json({weights:[{id:'qa-w1',weightKg:70,timestampMs:Date.now()-60000,origin:'PROFILE'}],measurements:[],applications:[],water:[],
+    movement:syncs?[{date:'2026-12-04',updatedAtMs:Date.now(),records:[{id:'hevy-qa1',activityType:'STRENGTH',durationMinutes:45,timestampMs:new Date(2026,11,4,21,1).getTime()}]}]:[]})));
   await page.route(API+'/history/sync', r => r.fulfill(json({synced:true})));
-  let syncs=0, lastSyncMs=Date.now()-3600000; // like the server: remembers the last sync, so a page reload does not repeat it
+  let lastSyncMs=Date.now()-3600000; // like the server: remembers the last sync, so a page reload does not repeat it
   await page.route(API+'/hevy', r => r.fulfill(json({connected:true,allowed:true,lastSyncMs})));
   await page.route(API+'/hevy/sync', r => { syncs++; lastSyncMs=Date.now(); return r.fulfill(json({connected:true,allowed:true,imported:1,lastSyncMs})); });
 
@@ -1078,5 +1080,5 @@ test('connected Hevy imports automatically on open without pressing the button',
   await page.goto('http://127.0.0.1:4173/app/', {waitUntil:'networkidle'});
   await expect(page.locator('#appExperience')).toBeVisible();
   await expect.poll(() => syncs).toBe(1);
-  await expect.poll(() => toasts).toContain('1 treino importado do Hevy');
+  await expect.poll(() => toasts).toContain('1 treino importado do Hevy (04/12)');
 });

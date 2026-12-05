@@ -1894,6 +1894,21 @@ async function hevyRefreshMovement(){
 // Automatic Hevy import (owner request, 05/12): while the app is open and visible, connected accounts import new
 // workouts on their own, at most once per 15 min (same gap the server enforces). Silent unless something was imported.
 // Nothing runs while the app is closed or hidden.
+// Which days the freshly imported Hevy workouts belong to ("dd/mm"), so the notice never reads like "today".
+function hevyNewDays(beforeIds){
+  const days=new Set();
+  for(const a of Array.isArray(state.activities)?state.activities:[]){
+    if(!/^hevy-/.test(String(a?.id||''))||beforeIds.has(a.id))continue;
+    const key=/^\d{4}-\d{2}-\d{2}$/.test(String(a.date||''))?a.date:localDayKey(a.at);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(key))days.add(key.slice(8,10)+'/'+key.slice(5,7));
+  }
+  return [...days].sort((x,y)=>x.slice(3)===y.slice(3)?x.slice(0,2)-y.slice(0,2):x.slice(3)-y.slice(3));
+}
+function hevyImportText(count,days){
+  const what=count===1?'1 treino importado do Hevy':count+' treinos importados do Hevy';
+  if(!days.length||days.length>3)return what;
+  return what+' ('+(days.length===1?days[0]:days.slice(0,-1).join(', ')+' e '+days[days.length-1])+')';
+}
 const HEVY_AUTO_GAP_MS=15*60_000;
 async function hevyAutoSync(){
   if(!window.EscudoHevyLink||!auth?.access_token||!auth?.user?.id||!accountUiReady||!webAccessAllowed())return;
@@ -1907,11 +1922,12 @@ async function hevyAutoSync(){
     const st=hevyUi.status;
     if(!st?.connected||st.allowed===false)return;
     if(st.lastSyncMs&&now-st.lastSyncMs<HEVY_AUTO_GAP_MS)return;
+    const before=new Set((Array.isArray(state.activities)?state.activities:[]).map(a=>a.id));
     const r=await hevyCall('/hevy/sync',{method:'POST'});
     hevyUi.status=r;hevyRender();
     if(r.skipped||!r.imported)return;
     await hevyRefreshMovement();
-    toast(r.imported===1?'1 treino importado do Hevy':r.imported+' treinos importados do Hevy');
+    toast(hevyImportText(r.imported,hevyNewDays(before)));
   }catch{/* silent: the manual button explains errors */}
   finally{hevyUi.auto=false}
 }
