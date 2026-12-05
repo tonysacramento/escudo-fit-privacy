@@ -564,13 +564,11 @@ function renderApp(){
   setText('movementStatusPill',activityProtected?'ESCUDO PROTEGIDO':todayMinutes>0?'EM ANDAMENTO':'PENDENTE');
   setText('movementHint',movementHintText);
   if($('stepsInput'))$('stepsInput').value=state.steps||'';
-  if($('activityStepsInput'))$('activityStepsInput').value=state.steps||'';
-  if($('activityStepsBar'))$('activityStepsBar').style.width=sp+'%';
-  setText('activityStepsHint',sp>=100?'Meta de passos informada para hoje alcançada.':'Passos informados na Web • meta '+state.stepsGoal.toLocaleString('pt-BR')+'.');
   setText('activityPct',movementPctValue+'%');
   setShieldFill('activityShieldBadge',movementPctValue);
   setText('activityStatus',activityProtected?'ESCUDO PROTEGIDO':'ESCUDO PENDENTE');
   setText('activityCount',String(todayActivities.length));
+  setText('activityCountLabel',todayActivities.length===1?' atividade hoje':' atividades hoje');
   setText('activityHint',movementHintText);
   renderHeroContext(todayActivities,todayMinutes);
   renderMovementWorkouts(todayActivities);
@@ -1447,7 +1445,6 @@ async function updateWater(nextWater){
 document.querySelectorAll('[data-water]').forEach(b=>b.addEventListener('click',()=>{void updateWater(state.water+Number(b.dataset.water))}));
 $('waterReset')?.addEventListener('click',()=>{void updateWater(Math.max(0,state.water-200))});
 $('stepsInput')?.addEventListener('change',e=>{state.steps=clamp(num(e.target.value),0,100000);state.stepsDateKey=localDayKey();saveState();renderApp();toast('Passos atualizados')});
-$('activityStepsInput')?.addEventListener('change',e=>{state.steps=clamp(num(e.target.value),0,100000);state.stepsDateKey=localDayKey();saveState();renderApp();toast('Passos atualizados')});
 // Protein consumed is a derived total of dated meals, never an unsynchronized counter.
 $('proteinGoalInput').addEventListener('change',e=>{state.proteinGoal=clamp(num(e.target.value)||100,1,1000);saveState();renderApp()});
 

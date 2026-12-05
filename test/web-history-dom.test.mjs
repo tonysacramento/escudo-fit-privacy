@@ -259,7 +259,7 @@ test('Web shows the Android Health Connect step total for today only, read-only'
     h.setRemote({steps:[{date,steps:300,updatedAtMs:now-60000}]});
     for(const t of h.timers.values())t.fn();w.dispatchEvent(new w.Event('focus'));await pause();
     assert.match(card().textContent,/1\.450 passos/);
-    assert.equal(w.document.getElementById('activityStepsInput').value,'');
+    assert.equal(w.document.getElementById('activityStepsInput'),null);
     // APK 1.0.46 also sends the distance and calories it shows: the Web repeats them.
     h.setRemote({steps:[{date,steps:1334,updatedAtMs:now+60000,distanceKm:0.9,activityKcal:49}]});
     for(const t of h.timers.values())t.fn();w.dispatchEvent(new w.Event('focus'));await pause();
