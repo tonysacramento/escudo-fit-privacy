@@ -58,7 +58,7 @@ test('Movement screen shows the summary from synced history and the home card te
   const movement=[
     day(3,[{id:'hc-a',activityType:'STRENGTH',durationMinutes:50,timestampMs:at(3,18)}]),
     day(4,[{id:'hc-b',activityType:'STRENGTH',durationMinutes:40,timestampMs:at(4,18)}]),
-    day(10,[{id:'m-c',activityType:'WALKING',durationMinutes:20,timestampMs:at(10,7)}]),
+    day(10,[{id:'m-c',activityType:'WALKING',durationMinutes:20,timestampMs:at(10,7)},{id:'m-d',activityType:'WALKING',durationMinutes:5,timestampMs:at(10,19)}]),
   ];
   w.fetch=async(url)=>{
     const u=String(url);let d={};
@@ -76,9 +76,9 @@ test('Movement screen shows the summary from synced history and the home card te
     assert.equal(get('monthlySummaryMonth').value,now.getDate()>=2?monthKeyOfDate(now):key,'abre no mês atual a partir do dia 2');
     if(now.getDate()>=2)assert.equal(get('monthlyWorkoutsDelta').textContent,'mês em andamento','mês atual não compara com o mês cheio anterior');
     pick(w,get('monthlySummaryMonth'),key);
-    assert.equal(get('monthlyWorkouts').textContent,'3');
+    assert.equal(get('monthlyWorkouts').textContent,'4');
     assert.doesNotMatch(get('monthlyWorkoutsDelta').textContent,/em andamento/,'mês completo não mostra o aviso');
-    assert.equal(get('monthlyMinutes').textContent,'1h50');
+    assert.equal(get('monthlyMinutes').textContent,'1h55');
     assert.equal(get('monthlyProtected').textContent,'2');
     assert.equal(get('monthlyStreak').textContent,'2');
     const opts=[...get('monthlySummaryMonth').options];
@@ -86,7 +86,7 @@ test('Movement screen shows the summary from synced history and the home card te
     assert.match(opts[0].textContent,/ • atual$/);
     assert.ok(opts[0].textContent.length<=26,"rótulo curto cabe em uma linha");
     assert.equal(get('monthlySummaryMonth').value,key,'abre no último mês completo com dados');
-    assert.match(get('monthlyTopType').textContent,/Musculação • 3 dias ativos/);
+    assert.match(get('monthlyTopType').textContent,/^4 treinos em 3 dias • mais frequente: Musculação$/);
     assert.equal(get('monthlyCalendar').querySelectorAll('span.done').length,2);
     assert.equal(get('monthlyCalendar').querySelectorAll('span.partial').length,1);
     assert.ok(!get('monthlyHevyLink').classList.contains('hidden'),'Hevy link when the month has imported workouts');
@@ -94,7 +94,7 @@ test('Movement screen shows the summary from synced history and the home card te
     const teaser=get('movementMonthTeaser');
     if(now.getDate()<=7){
       assert.ok(!teaser.classList.contains('hidden'));
-      assert.match(teaser.textContent,/3 treinos • 1h50 • 2 dias protegidos/);
+      assert.match(teaser.textContent,/4 treinos • 1h55 • 2 dias protegidos/);
     }else assert.ok(teaser.classList.contains('hidden'));
   }finally{w.close()}
 });

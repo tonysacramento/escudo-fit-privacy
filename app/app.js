@@ -1993,7 +1993,8 @@ function renderMonthlySummary(now=new Date()){
   setText('monthlyMinutes',M.formatDuration(s.minutes));
   setText('monthlyProtected',String(s.protectedDays));
   setText('monthlyStreak',String(s.longestStreak));
-  setText('monthlyTopType',s.topType?`Mais frequente: ${activityLabels[s.topType]||s.topType} • ${s.activeDays} ${s.activeDays===1?'dia ativo':'dias ativos'} no mês`:'');
+  // Workouts and days are different counts (two workouts on one day): say both, e.g. "3 treinos em 2 dias".
+  setText('monthlyTopType',s.workouts?`${s.workouts} ${s.workouts===1?'treino':'treinos'} em ${s.activeDays} ${s.activeDays===1?'dia':'dias'}`+(s.topType?` • mais frequente: ${activityLabels[s.topType]||s.topType}`:''):'');
   const steps=$('monthlySteps');
   if(steps){steps.classList.toggle('hidden',!s.stepsDays);steps.textContent=s.stepsDays?`👟 ${s.stepsTotal.toLocaleString('pt-BR')} passos informados na Web • média de ${Math.round(s.stepsTotal/s.stepsDays).toLocaleString('pt-BR')} por dia registrado`:''}
   const cal=$('monthlyCalendar');
