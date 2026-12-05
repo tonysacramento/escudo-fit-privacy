@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const require=createRequire(import.meta.url);
+const { JSDOM }=require('jsdom');
+
+const html=readFileSync('app/index.html','utf8');
+const js=readFileSync('app/app.js','utf8');
+const libs=['history-sync-contract.js','history-backup-bridge.js','web-reminders.js','hevy-link.js'].map(f=>readFileSync('app/'+f,'utf8'));
+const pause=(ms=80)=>new Promise(resolve=>setTimeout(resolve,ms));
+
+async function boot({hevy,visible=true}){
+  const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
+  const {window}=dom;
+  window.scrollTo=()=>{};
+  window.HTMLElement.prototype.scrollIntoView=()=>{};
+  if(!visible)Object.defineProperty(window.document,'visibilityState',{configurable:true,get:()=>'hidden'});
+  window.localStorage.setItem('escudofit_web_auth_v1',JSON.stringify({
+    user:{id:'qa-user',email:'qa@example.invalid',name:'QA'},
+    access_token:'test-access',refresh_token:'test-refresh',entitlement:{mode:'PREMIUM'}
+  }));
+  const calls=[];
+  window.fetch=async(url,options={})=>{
+    const path=String(url).replace(/^https?:\/\/[^/]+/,'');
+    calls.push((options.method||'GET')+' '+path.replace(/^.*\/api\/v38/,''));
+    let data={};
+    if(path.endsWith('/entitlement/me'))data={mode:'PREMIUM'};
+    else if(path.endsWith('/me'))data={user:{id:'qa-user',email:'qa@example.invalid',name:'QA'}};
+    else if(path.endsWith('/history'))data={weights:[{id:'w1',weightKg:80,timestampMs:Date.now()-1000,origin:'PROFILE'}]};
+    else if(path.endsWith('/history/backup'))data={revision:0,entries:[]};
+    else if(path.endsWith('/history/sync'))data={synced:true};
+    else if(path.endsWith('/hevy/sync'))data={connected:true,allowed:true,imported:hevy.imported,lastSyncMs:Date.now()};
+    else if(path.endsWith('/hevy'))data=hevy.status;
+    else throw new Error('Unexpected API path '+path);
+    return {ok:true,status:200,json:async()=>data};
+  };
+  for(const lib of libs)window.eval(lib);
+  window.eval(js);
+  await pause(250);
+  return {window,calls,syncs:()=>calls.filter(c=>c==='POST /hevy/sync').length};
+}
+
+test('connected Hevy imports automatically once on open, tells it discreetly, and respects the 15 min gap',async()=>{
+  const {window,calls,syncs}=await boot({hevy:{status:{connected:true,allowed:true,lastSyncMs:Date.now()-3600_000},imported:1}});
+  try{
+    assert.equal(syncs(),1,calls.join(' | '));
+    assert.equal(window.document.getElementById('toast').textContent,'1 treino importado do Hevy');
+    window.dispatchEvent(new window.Event('focus'));
+    window.document.dispatchEvent(new window.Event('visibilitychange'));
+    await pause();
+    assert.equal(syncs(),1,'a second trigger inside 15 min must not call the server again');
+  }finally{window.close()}
+});
+
+test('recent server sync is not repeated and an unconnected account never calls /hevy/sync',async()=>{
+  const recent=await boot({hevy:{status:{connected:true,allowed:true,lastSyncMs:Date.now()-60_000},imported:0}});
+  try{assert.equal(recent.syncs(),0)}finally{recent.window.close()}
+  const none=await boot({hevy:{status:{connected:false,allowed:true},imported:0}});
+  try{assert.equal(none.syncs(),0)}finally{none.window.close()}
+});
+
+test('nothing Hevy-related is requested while the page is hidden',async()=>{
+  const hidden=await boot({hevy:{status:{connected:true,allowed:true,lastSyncMs:0},imported:1},visible:false});
+  try{assert.ok(!hidden.calls.some(c=>/\/hevy/.test(c)),hidden.calls.join(' | '))}finally{hidden.window.close()}
+});
+
+test('manual sync button stays available',()=>{
+  assert.match(html,/id="hevySyncButton"[^>]*>SINCRONIZAR AGORA/);
+});

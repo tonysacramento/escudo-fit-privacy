@@ -1049,3 +1049,34 @@ test('measurements view renders a single recent history block', async ({ page })
   await expect(page.locator('#measurementHistory')).toHaveCount(0);
 });
 
+
+test('connected Hevy imports automatically on open without pressing the button', async ({ page }) => {
+  const API='https://escudo-fit-api-v38-835029473980.us-central1.run.app/api/v38';
+  await page.addInitScript(() => {
+    localStorage.setItem('escudofit_web_auth_v1', JSON.stringify({
+      user:{id:'qa-hevy-auto',email:'qa.hevy.auto@example.com',name:'QA Hevy'},
+      entitlement:{mode:'PREMIUM',source:'ADMIN_GRANT',isActive:true,expiresAt:null,revalidateAfter:null},
+      access_token:'qa-hevy-access',
+      refresh_token:'qa-hevy-refresh'
+    }));
+  });
+  const json = body => ({status:200,contentType:'application/json',body:JSON.stringify(body)});
+  await page.route(API+'/me', r => r.fulfill(json({user:{id:'qa-hevy-auto',email:'qa.hevy.auto@example.com',name:'QA Hevy'}})));
+  await page.route(API+'/entitlement/me', r => r.fulfill(json({mode:'PREMIUM',source:'ADMIN_GRANT',isActive:true,expiresAt:null,revalidateAfter:null})));
+  await page.route(API+'/history', r => r.fulfill(json({weights:[{id:'qa-w1',weightKg:70,timestampMs:Date.now()-60000,origin:'PROFILE'}],measurements:[],applications:[],water:[]})));
+  await page.route(API+'/history/sync', r => r.fulfill(json({synced:true})));
+  let syncs=0, lastSyncMs=Date.now()-3600000; // like the server: remembers the last sync, so a page reload does not repeat it
+  await page.route(API+'/hevy', r => r.fulfill(json({connected:true,allowed:true,lastSyncMs})));
+  await page.route(API+'/hevy/sync', r => { syncs++; lastSyncMs=Date.now(); return r.fulfill(json({connected:true,allowed:true,imported:1,lastSyncMs})); });
+
+  const toasts=[]; // survives a service-worker reload of the page
+  await page.exposeFunction('__qaToast', text => { toasts.push(text); });
+  await page.addInitScript(() => {
+    new MutationObserver(() => { const t=document.getElementById('toast'); if(t&&t.textContent)window.__qaToast(t.textContent); })
+      .observe(document,{subtree:true,childList:true,characterData:true});
+  });
+  await page.goto('http://127.0.0.1:4173/app/', {waitUntil:'networkidle'});
+  await expect(page.locator('#appExperience')).toBeVisible();
+  await expect.poll(() => syncs).toBe(1);
+  await expect.poll(() => toasts).toContain('1 treino importado do Hevy');
+});
