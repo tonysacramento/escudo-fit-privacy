@@ -1071,6 +1071,7 @@ test('connected Hevy imports automatically on open without pressing the button',
   await page.route(API+'/hevy', r => r.fulfill(json({connected:true,allowed:true,lastSyncMs})));
   await page.route(API+'/hevy/sync', r => { syncs++; lastSyncMs=Date.now(); return r.fulfill(json({connected:true,allowed:true,imported:1,lastSyncMs})); });
 
+  await page.addInitScript(() => { window.__hevyAutoDelayMs=0; });
   const toasts=[]; // survives a service-worker reload of the page
   await page.exposeFunction('__qaToast', text => { toasts.push(text); });
   await page.addInitScript(() => {

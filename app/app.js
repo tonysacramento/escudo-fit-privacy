@@ -368,7 +368,7 @@ function showApp(){
   activateView('home');
   // One authoritative hydration path prevents a slower duplicate request from
   // overwriting local records that have not synchronized yet.
-  void hydrateAccountHistory().finally(()=>{void hevyAutoSync()});
+  void hydrateAccountHistory().finally(()=>{hevyAutoSyncSoon()});
   window.scrollTo({top:0,behavior:'instant'});
 }
 
@@ -1902,15 +1902,18 @@ async function hevyRefreshMovement(){
 // Automatic Hevy import (owner request, 05/12): while the app is open and visible, connected accounts import new
 // workouts on their own, at most once per 15 min (same gap the server enforces). Silent unless something was imported.
 // Nothing runs while the app is closed or hidden.
-// Which days the freshly imported Hevy workouts belong to ("dd/mm"), so the notice never reads like "today".
-function hevyNewDays(beforeIds){
-  const days=new Set();
+// The server's "imported" counts every workout it re-read (it looks back one day), not only new ones, so the notice
+// is built from what is really new on this device: workouts with Hevy ids that were not here before the sync.
+function hevyNewWorkouts(beforeIds){
+  const days=new Set();let count=0;
   for(const a of Array.isArray(state.activities)?state.activities:[]){
     if(!/^hevy-/.test(String(a?.id||''))||beforeIds.has(a.id))continue;
+    count++;
     const key=/^\d{4}-\d{2}-\d{2}$/.test(String(a.date||''))?a.date:localDayKey(a.at);
     if(/^\d{4}-\d{2}-\d{2}$/.test(key))days.add(key.slice(8,10)+'/'+key.slice(5,7));
   }
-  return [...days].sort((x,y)=>x.slice(3)===y.slice(3)?x.slice(0,2)-y.slice(0,2):x.slice(3)-y.slice(3));
+  const sorted=[...days].sort((x,y)=>x.slice(3)===y.slice(3)?x.slice(0,2)-y.slice(0,2):x.slice(3)-y.slice(3));
+  return {count,days:sorted};
 }
 function hevyImportText(count,days){
   const what=count===1?'1 treino importado do Hevy':count+' treinos importados do Hevy';
@@ -1918,6 +1921,19 @@ function hevyImportText(count,days){
   return what+' ('+(days.length===1?days[0]:days.slice(0,-1).join(', ')+' e '+days[days.length-1])+')';
 }
 const HEVY_AUTO_GAP_MS=15*60_000;
+// The API serves one request at a time (one instance, concurrency 1), and a Hevy sync takes seconds. Waiting a few
+// seconds after opening, and for any history request in flight, keeps the sync out of the opening path.
+const HEVY_AUTO_DELAY_MS=Number(window.__hevyAutoDelayMs)>=0?Number(window.__hevyAutoDelayMs):8000;
+let hevyAutoTimer=null;
+function hevyAutoSyncSoon(){
+  if(hevyAutoTimer!==null)return;
+  if(hevyUi.userId===auth?.user?.id&&Date.now()-(hevyUi.lastAutoMs||0)<HEVY_AUTO_GAP_MS)return;
+  hevyAutoTimer=setTimeout(async()=>{
+    hevyAutoTimer=null;
+    try{await accountHistoryFlight?.task}catch{}
+    void hevyAutoSync();
+  },HEVY_AUTO_DELAY_MS);
+}
 async function hevyAutoSync(){
   if(!window.EscudoHevyLink||!auth?.access_token||!auth?.user?.id||!accountUiReady||!webAccessAllowed())return;
   if(document.visibilityState!=='visible'||navigator.onLine===false||hevyUi.busy||hevyUi.auto)return;
@@ -1935,7 +1951,8 @@ async function hevyAutoSync(){
     hevyUi.status=r;hevyRender();
     if(r.skipped||!r.imported)return;
     await hevyRefreshMovement();
-    toast(hevyImportText(r.imported,hevyNewDays(before)));
+    const fresh=hevyNewWorkouts(before);
+    if(fresh.count)toast(hevyImportText(fresh.count,fresh.days));
   }catch{/* silent: the manual button explains errors */}
   finally{hevyUi.auto=false}
 }
@@ -1954,10 +1971,15 @@ $('hevyConnectButton')?.addEventListener('click',()=>{
   });
 });
 $('hevySyncButton')?.addEventListener('click',()=>hevyRun('Sincronizando…',async()=>{
+  const before=new Set((Array.isArray(state.activities)?state.activities:[]).map(a=>a.id));
   const r=await hevyCall('/hevy/sync',{method:'POST'});
   hevyUi.status=r;hevyRender();
   if(r.skipped==='TOO_SOON')hevySet('Já sincronizado há pouco. Tente de novo em alguns minutos.');
-  else{await hevyRefreshMovement();hevySet((r.imported?r.imported+' treino(s) importado(s). ':'Nenhum treino novo. ')+window.EscudoHevyLink.statusText(r))}
+  else{
+    await hevyRefreshMovement();
+    const fresh=hevyNewWorkouts(before); // the server's "imported" also counts workouts this device already has
+    hevySet((fresh.count?hevyImportText(fresh.count,fresh.days)+'. ':'Nenhum treino novo. ')+window.EscudoHevyLink.statusText(r));
+  }
 }));
 $('hevyDisconnectButton')?.addEventListener('click',()=>{
   if(!confirm('Desconectar o Hevy e apagar a chave guardada? Os treinos já importados continuam no histórico.'))return;
@@ -1993,7 +2015,8 @@ function renderMonthlySummary(now=new Date()){
   setText('monthlyMinutes',M.formatDuration(s.minutes));
   setText('monthlyProtected',String(s.protectedDays));
   setText('monthlyStreak',String(s.longestStreak));
-  setText('monthlyTopType',s.topType?`Mais frequente: ${activityLabels[s.topType]||s.topType} • ${s.activeDays} ${s.activeDays===1?'dia ativo':'dias ativos'} no mês`:'');
+  // Workouts and days are different counts (two workouts on one day): say both, e.g. "3 treinos em 2 dias".
+  setText('monthlyTopType',s.workouts?`${s.workouts} ${s.workouts===1?'treino':'treinos'} em ${s.activeDays} ${s.activeDays===1?'dia':'dias'}`+(s.topType?` • mais frequente: ${activityLabels[s.topType]||s.topType}`:''):'');
   const steps=$('monthlySteps');
   if(steps){steps.classList.toggle('hidden',!s.stepsDays);steps.textContent=s.stepsDays?`👟 ${s.stepsTotal.toLocaleString('pt-BR')} passos informados na Web • média de ${Math.round(s.stepsTotal/s.stepsDays).toLocaleString('pt-BR')} por dia registrado`:''}
   const cal=$('monthlyCalendar');
@@ -2189,7 +2212,7 @@ function refreshVisibleAccountHistory(){
   webReminderUI?.tick();
   if(navigator.onLine===false)return;
   void hydrateAccountHistory({silent:true});
-  void hevyAutoSync();
+  hevyAutoSyncSoon();
 }
 window.addEventListener('focus',refreshVisibleAccountHistory);
 window.addEventListener('online',refreshVisibleAccountHistory);
