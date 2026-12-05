@@ -1902,15 +1902,18 @@ async function hevyRefreshMovement(){
 // Automatic Hevy import (owner request, 05/12): while the app is open and visible, connected accounts import new
 // workouts on their own, at most once per 15 min (same gap the server enforces). Silent unless something was imported.
 // Nothing runs while the app is closed or hidden.
-// Which days the freshly imported Hevy workouts belong to ("dd/mm"), so the notice never reads like "today".
-function hevyNewDays(beforeIds){
-  const days=new Set();
+// The server's "imported" counts every workout it re-read (it looks back one day), not only new ones, so the notice
+// is built from what is really new on this device: workouts with Hevy ids that were not here before the sync.
+function hevyNewWorkouts(beforeIds){
+  const days=new Set();let count=0;
   for(const a of Array.isArray(state.activities)?state.activities:[]){
     if(!/^hevy-/.test(String(a?.id||''))||beforeIds.has(a.id))continue;
+    count++;
     const key=/^\d{4}-\d{2}-\d{2}$/.test(String(a.date||''))?a.date:localDayKey(a.at);
     if(/^\d{4}-\d{2}-\d{2}$/.test(key))days.add(key.slice(8,10)+'/'+key.slice(5,7));
   }
-  return [...days].sort((x,y)=>x.slice(3)===y.slice(3)?x.slice(0,2)-y.slice(0,2):x.slice(3)-y.slice(3));
+  const sorted=[...days].sort((x,y)=>x.slice(3)===y.slice(3)?x.slice(0,2)-y.slice(0,2):x.slice(3)-y.slice(3));
+  return {count,days:sorted};
 }
 function hevyImportText(count,days){
   const what=count===1?'1 treino importado do Hevy':count+' treinos importados do Hevy';
@@ -1935,7 +1938,8 @@ async function hevyAutoSync(){
     hevyUi.status=r;hevyRender();
     if(r.skipped||!r.imported)return;
     await hevyRefreshMovement();
-    toast(hevyImportText(r.imported,hevyNewDays(before)));
+    const fresh=hevyNewWorkouts(before);
+    if(fresh.count)toast(hevyImportText(fresh.count,fresh.days));
   }catch{/* silent: the manual button explains errors */}
   finally{hevyUi.auto=false}
 }

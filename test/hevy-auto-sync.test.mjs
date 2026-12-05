@@ -10,8 +10,8 @@ const js=readFileSync('app/app.js','utf8');
 const libs=['history-sync-contract.js','history-backup-bridge.js','web-reminders.js','hevy-link.js'].map(f=>readFileSync('app/'+f,'utf8'));
 const pause=(ms=80)=>new Promise(resolve=>setTimeout(resolve,ms));
 
-async function boot({hevy,visible=true}){
-  let synced=false;
+async function boot({hevy,visible=true,already=false}){
+  let synced=already;
   const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
   const {window}=dom;
   window.scrollTo=()=>{};
@@ -52,6 +52,14 @@ test('connected Hevy imports automatically once on open, tells it discreetly, an
     window.document.dispatchEvent(new window.Event('visibilitychange'));
     await pause();
     assert.equal(syncs(),1,'a second trigger inside 15 min must not call the server again');
+  }finally{window.close()}
+});
+
+test('no notice when the server re-reads a workout this device already has',async()=>{
+  const {window,calls,syncs}=await boot({hevy:{status:{connected:true,allowed:true,lastSyncMs:Date.now()-3600_000},imported:1},already:true});
+  try{
+    assert.equal(syncs(),1,calls.join(' | '));
+    assert.doesNotMatch(window.document.getElementById('toast').textContent,/importado/);
   }finally{window.close()}
 });
 
