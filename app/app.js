@@ -1845,9 +1845,12 @@ for(const id of ['weatherEnable','heroWeatherEnable'])$(id)?.addEventListener('c
 // imports them from Health Connect (Hevy, Samsung Health…) with ids "hc-…"; the account keeps type and
 // duration only, so the card names the channel, not the source app.
 // Activity text for lists: "Caminhada • 11 min"; only workouts that came from the Hevy link name their source
-// ("Musculação • 47 min (Hevy)"). Health Connect imports stay unlabeled: most people do not know that name.
+// ("Musculação • 47 min (Hevy)"). The phone's walking minutes (Health Connect, built from the day's steps) read
+// "Caminhada • 11 min (passos do dia)". Other Health Connect imports stay unlabeled: most people do not know that name.
 function activityLine(item){
-  return (activityLabels[item.type]||item.type)+(item.duration?' • '+Number(item.duration)+' min':'')+(/^hevy-/.test(String(item.id||''))?' (Hevy)':'');
+  const id=String(item.id||'');
+  const source=/^hevy-/.test(id)?' (Hevy)':/^hc-/.test(id)&&item.type==='WALKING'?' (passos do dia)':'';
+  return (activityLabels[item.type]||item.type)+(item.duration?' • '+Number(item.duration)+' min':'')+source;
 }
 function renderMovementWorkouts(todayActivities){
   const box=$('movementWorkouts'); if(!box)return;
