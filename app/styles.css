@@ -1070,3 +1070,12 @@ body.is-app .reminder-card [hidden]{display:none!important}
 .water-actions #waterReset{grid-column:1/-1;min-height:40px;font-size:13px;flex-direction:row}
 /* Water: undo button in a discreet gray, so it does not compete with the add buttons. */
 .water-actions #waterReset{background:transparent;border-color:var(--app-border);color:var(--app-muted);font-weight:700}
+
+/* Weight correction: bars and history rows are tappable */
+.weight-bar[data-weight-edit]{cursor:pointer}
+.weight-bar[data-weight-edit]:focus-visible rect,.weight-bar[data-weight-edit]:hover rect{stroke:var(--app-text);stroke-width:2}
+button.history-row.editable{appearance:none;width:100%;background:none;border:0;border-bottom:1px solid rgba(30,94,101,.55);font:inherit;text-align:left;cursor:pointer;color:var(--app-muted)}
+button.history-row.editable strong::after{content:' ✏️';font-size:.85em}
+button.history-row.editable:focus-visible,button.history-row.editable:hover{background:rgba(90,242,247,.07)}
+#leaveGuard{position:fixed;inset:0;z-index:1100}
+#leaveGuard .web-access-panel{gap:12px}

@@ -24,7 +24,7 @@
   <title>Escudo Fit Web</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-approved-v43.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-38">
+  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-39">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -217,6 +217,14 @@
     </div>
   </section>
 
+  <section id="leaveGuard" class="web-access-gate hidden" role="alertdialog" aria-modal="true" aria-labelledby="leaveGuardTitle">
+    <div class="web-access-panel">
+      <h1 id="leaveGuardTitle">Sair sem salvar?</h1>
+      <p id="leaveGuardText"></p>
+      <button id="leaveGuardStay" class="button button-primary full-width" type="button">Continuar editando</button>
+      <button id="leaveGuardLeave" class="button full-width" type="button">Sair sem salvar</button>
+    </div>
+  </section>
   <section id="onboardingGate" class="web-access-gate hidden" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
     <form id="onboardingForm" class="web-access-panel" novalidate>
       <img src="./mascote-escudo-fit.webp" alt="Mascote do Escudo Fit, um escudo sorridente fazendo joinha" class="onboarding-mascot" width="700" height="708">
@@ -632,7 +640,9 @@
               <label class="app-field">Braço<input id="mArm" type="number" min="0" step="0.1"></label>
               <label class="app-field">Coxa<input id="mThigh" type="number" min="0" step="0.1"></label>
             </div>
+            <p id="measureEditBanner" class="web-access-hint hidden" role="status"></p>
             <button id="saveMeasurements" class="button button-primary full-width">Salvar medidas</button>
+            <button id="measureEditCancel" class="quick-access-button hidden" type="button">CANCELAR CORREÇÃO</button>
             <p id="measureSaved" class="saved"></p>
             <div class="section-title green"><span>📈</span><b>HISTÓRICO RECENTE</b></div>
             <div id="measurementHistoryList" class="history"></div>
@@ -648,9 +658,18 @@
             <label class="app-field">Peso em kg<input id="weightInput" type="number" min="20" max="400" step="0.01" inputmode="decimal" placeholder="Peso em kg"></label>
             <button id="addWeight" class="quick-access-button gold">SALVAR NOVO PESO</button>
           </article>
+          <article id="weightEditor" class="screen-card hidden" aria-labelledby="weightEditorTitle">
+            <div class="section-title gold"><b id="weightEditorTitle">CORRIGIR PESO</b></div>
+            <p id="weightEditorInfo" class="muted"></p>
+            <label class="app-field">Peso correto em kg<input id="weightEditInput" type="number" min="20" max="400" step="0.01" inputmode="decimal" placeholder="Peso em kg"></label>
+            <p id="weightEditError" class="web-access-hint" role="alert"></p>
+            <button id="weightEditSave" class="quick-access-button gold" type="button">SALVAR CORREÇÃO</button>
+            <button id="weightEditCancel" class="quick-access-button" type="button">CANCELAR</button>
+          </article>
           <article class="screen-card">
             <div class="section-title cyan"><span>📈</span><b>EVOLUÇÃO DO PESO</b></div>
             <div id="weightChartFull" class="weight-chart" aria-live="polite"></div>
+            <p class="muted small">Errou um peso? Toque em uma barra do gráfico ou em um registro do histórico para corrigir.</p>
           </article>
           <article class="screen-card">
             <div class="section-title cyan"><span>🗓️</span><b>HISTÓRICO DE PESO</b></div>
@@ -826,7 +845,7 @@
   <script src="./web-reminders.js?v=web-v43-sync-recovery-22" defer></script>
   <script src="./monthly-summary.js?v=web-v43-sync-recovery-4" defer></script>
   <script src="./hevy-link.js?v=web-hevy-4" defer></script>
-  <script src="./app.js?v=web-v43-sync-recovery-65" defer></script>
+  <script src="./app.js?v=web-v43-sync-recovery-66" defer></script>
 </body>
 </html>
 
