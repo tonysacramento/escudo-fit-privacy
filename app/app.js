@@ -15,6 +15,11 @@ let auth=loadAuth();
 let entitlementVerified=false;
 let entitlementCheckFlight=null;
 let accountUiReady=false;
+// Correction / leave-guard state (declared early: the first render can run before the forms below are wired).
+let weightEditId='',weightEditOriginal=null,measureEditDate='';
+const MEASURE_FIELDS=[['mWaist','waist'],['mChest','chest'],['mHip','hips'],['mArm','arm'],['mThigh','thigh']];
+let leaveBypass=false,leaveProceed=null,leaveView='';
+
 let lastShieldStatus=null,celebrationBaseline=null;
 let state={...defaults,activities:[],applications:[],weights:[],measurements:{},measurementHistory:[],nutritionHistory:[],treatment:null,profile:{name:''}};
 let installPrompt=null;
@@ -383,6 +388,11 @@ function setText(id,value){
 
 function activateView(target){
   if(!ensureWebAccess())return;
+  const currentView=document.querySelector('.app-view.active')?.dataset.view;
+  if(currentView&&currentView!==target&&!leaveBypass){
+    const pending=pendingEdits(currentView);
+    if(pending.length){askLeave(pending,currentView,()=>{leaveBypass=true;try{activateView(target)}finally{leaveBypass=false}});return}
+  }
   const experience=experienceForEntitlement(auth?.entitlement?.mode||'FREE');
   const requested=document.querySelector('.app-view[data-view="'+target+'"]');
   if(experience==='WELLNESS'&&requested?.hasAttribute('data-full-only'))target='home';
@@ -402,7 +412,7 @@ function weightChartSeries(records){
     if(!Number.isFinite(kg)||kg<20||kg>400||!Number.isFinite(time))continue;
     const day=localDayKey(new Date(time));
     const current=days.get(day);
-    if(!current||time>current.time)days.set(day,{day,time,kg});
+    if(!current||time>current.time)days.set(day,{day,time,kg,id:String(record?.id||'')});
   }
   return [...days.values()].sort((a,b)=>a.time-b.time);
 }
@@ -439,7 +449,7 @@ function renderWeightChart(containerId){
     const cx=left+slot*(i+0.5),y=high===base?top:bottom-(p.kg-base)/(high-base)*(bottom-top);
     return {...p,cx,y,last:i===shown.length-1};
   });
-  const rects=bars.map(b=>'<g class="weight-bar'+(b.last?' latest':'')+'">'+
+  const rects=bars.map(b=>'<g class="weight-bar'+(b.last?' latest':'')+'"'+(b.id?' data-weight-edit="'+escapeText(b.id)+'" role="button" tabindex="0" aria-label="Corrigir peso de '+displayDay(b.day)+': '+fmt(b.kg)+' kg"':'')+'>'+
     '<rect x="'+pos(b.cx-barWidth/2)+'" y="'+pos(b.y)+'" width="'+pos(barWidth)+'" height="'+pos(bottom-b.y)+'" rx="'+pos(Math.min(9,barWidth/3))+'"/>'+
     '<text x="'+pos(b.cx)+'" y="'+pos(b.y-17)+'" text-anchor="middle" class="weight-bar-value">'+short(b.kg)+'</text>'+
     '<text x="'+pos(b.cx)+'" y="172" text-anchor="middle" class="weight-axis-label">'+displayDay(b.day)+'</text></g>').join('');
@@ -658,7 +668,7 @@ function renderApp(){
   const kgText=value=>Number(value).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})+' kg';
   setText('lastWeight',state.weights.length?kgText(state.weights[0].value):'—');
   setText('profileCurrentWeight',state.weights.length?kgText(state.weights[0].value):'não registrado');
-  if($('weightHistory'))$('weightHistory').innerHTML=weightChartSeries(state.weights).slice(-12).reverse().map(w=>'<div class="history-row"><span>'+fmtDate(w.time)+'</span><strong>'+kgText(w.kg)+'</strong></div>').join('')||'<small class="muted">Nenhum peso registrado ainda.</small>';
+  if($('weightHistory'))$('weightHistory').innerHTML=weightChartSeries(state.weights).slice(-12).reverse().map(w=>w.id?'<button type="button" class="history-row editable" data-weight-edit="'+escapeText(w.id)+'" aria-label="Corrigir peso de '+fmtDate(w.time)+'"><span>'+fmtDate(w.time)+'</span><strong>'+kgText(w.kg)+'</strong></button>':'<div class="history-row"><span>'+fmtDate(w.time)+'</span><strong>'+kgText(w.kg)+'</strong></div>').join('')||'<small class="muted">Nenhum peso registrado ainda.</small>';
   renderWeightChart('weightChartFull');
   renderWeightChart('weightChartProfile');
   // Bindings below are created after the first render; skip until they exist.
@@ -672,13 +682,14 @@ function renderApp(){
   setText('profileMeasurementSummary',measurementSummary.length
     ? measurementSummary.join(' • ')+(latestMeasurement?.date?' • Último registro: '+new Date(latestMeasurement.date+'T12:00:00').toLocaleDateString('pt-BR'):'')
     : 'Nenhuma medida encontrada nesta conta. Toque abaixo para registrar ou consultar o histórico.');
-  [['mWaist','waist'],['mChest','chest'],['mHip','hips'],['mArm','arm'],['mThigh','thigh']].forEach(([id,k])=>{if($(id))$(id).value=m[k]??''});
+  const measureBase=measureBaseline();
+  [['mWaist','waist'],['mChest','chest'],['mHip','hips'],['mArm','arm'],['mThigh','thigh']].forEach(([id,k])=>{if($(id))$(id).value=measureBase[k]??''});
   if($('measurementHistoryList')){
     const fields=MEASUREMENT_LABELS;
     $('measurementHistoryList').innerHTML=(state.measurementHistory||[]).slice(0,6).map(entry=>{
       const values=fields.filter(([key])=>entry[key]!=null).map(([key,label])=>label+': '+Number(entry[key]).toLocaleString('pt-BR')+' cm').join(' • ');
       const date=new Date(entry.date+'T12:00:00').toLocaleDateString('pt-BR');
-      return '<div class="history-row measurement-history-row"><span>'+date+'</span><strong>'+values+'</strong></div>';
+      return '<button type="button" class="history-row measurement-history-row editable" data-measure-edit="'+escapeText(entry.date)+'" aria-label="Corrigir medidas de '+date+'"><span>'+date+'</span><strong>'+values+'</strong></button>';
     }).join('')||'<small class="muted">Nenhuma medida sincronizada ainda.</small>';
   }
   if($('waterHistoryList'))$('waterHistoryList').innerHTML=(Array.isArray(state.waterHistory)?state.waterHistory:[])
@@ -1536,6 +1547,119 @@ $('refreshHistoryButton')?.addEventListener('click',async()=>{
   const synced=await hydrateAccountHistory();
   toast(synced?'Histórico da conta atualizado':'Histórico local preservado; consulta pendente');
 });
+
+// Correcting saved records (parity with the Android app): any weight, and the measurements of any date, can be fixed.
+function measureBaseline(){
+  if(measureEditDate)return (Array.isArray(state.measurementHistory)?state.measurementHistory:[]).find(item=>item.date===measureEditDate)||{};
+  return state.measurements||{};
+}
+function showMeasureEditState(){
+  const banner=$('measureEditBanner'),cancel=$('measureEditCancel');
+  if(banner){banner.classList.toggle('hidden',!measureEditDate);banner.textContent=measureEditDate?'Corrigindo as medidas de '+new Date(measureEditDate+'T12:00:00').toLocaleDateString('pt-BR')+'.':''}
+  if(cancel)cancel.classList.toggle('hidden',!measureEditDate);
+  const base=measureBaseline();
+  MEASURE_FIELDS.forEach(([id,k])=>{if($(id))$(id).value=base[k]??''});
+}
+function openMeasureEditor(date){
+  if(!(Array.isArray(state.measurementHistory)?state.measurementHistory:[]).some(item=>item.date===date))return;
+  measureEditDate=date;
+  if($('measureSaved'))$('measureSaved').textContent='';
+  showMeasureEditState();
+  $('mWaist')?.focus();
+}
+$('measureEditCancel')?.addEventListener('click',()=>{measureEditDate='';showMeasureEditState()});
+$('measurementHistoryList')?.addEventListener('click',event=>{
+  const row=event.target.closest?.('[data-measure-edit]');if(row)openMeasureEditor(row.dataset.measureEdit);
+});
+function closeWeightEditor(){
+  weightEditId='';weightEditOriginal=null;
+  $('weightEditor')?.classList.add('hidden');
+  if($('weightEditInput'))$('weightEditInput').value='';
+  setText('weightEditError','');
+}
+function openWeightEditor(id){
+  const record=(Array.isArray(state.weights)?state.weights:[]).find(item=>item.id===id);
+  if(!record||!$('weightEditor'))return;
+  if(document.querySelector('.app-view.active')?.dataset.view!=='weight')activateView('weight');
+  weightEditId=id;weightEditOriginal=Number(record.value);
+  const when=new Date(record.at);
+  setText('weightEditorInfo','Registro de '+when.toLocaleDateString('pt-BR')+' às '+when.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'. O novo valor substitui o anterior.');
+  $('weightEditInput').value=String(record.value);
+  setText('weightEditError','');
+  $('weightEditor').classList.remove('hidden');
+  $('weightEditInput').focus();
+  $('weightEditor').scrollIntoView?.({behavior:'smooth',block:'center'});
+}
+async function saveWeightEdit(){
+  const v=num($('weightEditInput').value);
+  if(!(v>=20&&v<=400)){setText('weightEditError','Informe um peso válido, entre 20 e 400 kg.');return}
+  const record=(Array.isArray(state.weights)?state.weights:[]).find(item=>item.id===weightEditId);
+  if(!record){closeWeightEditor();return}
+  const timestampMs=Date.parse(record.at);
+  const origin=record.origin||'PROFILE';
+  const id=record.id;
+  state.weights=state.weights.map(item=>item.id===id?{...item,value:v}:item);
+  if(state.weights[0]?.id===id)state.waterGoal=waterGoalFromWeight(v);
+  saveState();
+  closeWeightEditor();
+  renderApp();
+  const synced=await syncHistoryPatch({weights:[{id,weightKg:v,timestampMs,origin}],measurements:[]});
+  toast(synced?'Peso corrigido na sua conta':'Peso corrigido; sincronização pendente');
+}
+$('weightEditSave')?.addEventListener('click',()=>{void saveWeightEdit()});
+$('weightEditCancel')?.addEventListener('click',closeWeightEditor);
+for(const containerId of ['weightChartFull','weightChartProfile','weightHistory']){
+  const container=$(containerId);if(!container)continue;
+  container.addEventListener('click',event=>{const el=event.target.closest?.('[data-weight-edit]');if(el)openWeightEditor(el.dataset.weightEdit)});
+  container.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'&&event.key!==' ')return;
+    const el=event.target.closest?.('[data-weight-edit]');if(!el)return;
+    event.preventDefault();openWeightEditor(el.dataset.weightEdit);
+  });
+}
+
+// Leaving a screen (or closing the page) with something typed and not saved asks first, like the Android app.
+function pendingEdits(view){
+  const names=[];
+  const filled=id=>String($(id)?.value??'').trim()!=='';
+  if(view==='weight'){
+    if(filled('weightInput'))names.push('peso');
+    if(weightEditId&&!$('weightEditor')?.classList.contains('hidden')&&num($('weightEditInput').value)!==weightEditOriginal)names.push('correção do peso');
+  }
+  if(view==='measurements'){
+    const base=measureBaseline();
+    const changed=MEASURE_FIELDS.some(([id,k])=>String($(id)?.value??'').trim()!==String(base[k]??'').trim());
+    if(changed)names.push(measureEditDate?'correção das medidas':'medidas');
+  }
+  if(view==='activities'&&filled('activityDuration'))names.push('atividade');
+  if(view==='nutrition'&&(filled('nutritionMealProtein')||filled('nutritionMealDescription')))names.push('refeição');
+  return names;
+}
+function discardEdits(view){
+  if(view==='weight'){if($('weightInput'))$('weightInput').value='';closeWeightEditor()}
+  if(view==='measurements'){measureEditDate='';showMeasureEditState()}
+  if(view==='activities'&&$('activityDuration'))$('activityDuration').value='';
+  if(view==='nutrition'){if($('nutritionMealProtein'))$('nutritionMealProtein').value='';if($('nutritionMealDescription'))$('nutritionMealDescription').value=''}
+}
+function askLeave(names,view,proceed){
+  const list=names.length>1?names.slice(0,-1).join(', ')+' e '+names[names.length-1]:names[0];
+  setText('leaveGuardText','Ainda falta salvar: '+list+'.');
+  leaveProceed=proceed;leaveView=view;
+  $('leaveGuard')?.classList.remove('hidden');
+  $('leaveGuardStay')?.focus();
+}
+function closeLeaveGuard(){$('leaveGuard')?.classList.add('hidden');leaveProceed=null}
+$('leaveGuardStay')?.addEventListener('click',closeLeaveGuard);
+$('leaveGuardLeave')?.addEventListener('click',()=>{
+  const proceed=leaveProceed,view=leaveView;
+  closeLeaveGuard();
+  discardEdits(view);
+  proceed?.();
+});
+window.addEventListener('beforeunload',event=>{
+  const view=document.querySelector('.app-view.active')?.dataset.view;
+  if(view&&pendingEdits(view).length){event.preventDefault();event.returnValue=''}
+});
 async function registerWeight(v){
   const timestampMs=Date.now();
   const id=crypto.randomUUID?crypto.randomUUID():'web-'+timestampMs;
@@ -1586,7 +1710,8 @@ $('onboardingForm')?.addEventListener('submit',async event=>{
   toast(synced?'Perfil salvo na sua conta':'Perfil salvo; sincronização do peso pendente');
 });
 $('saveMeasurements').addEventListener('click',async()=>{
-  const date=localDayKey();
+  const date=measureEditDate||localDayKey();
+  const correcting=!!measureEditDate;
   const local={
     date,
     waist:num($('mWaist').value)||null,
@@ -1595,9 +1720,10 @@ $('saveMeasurements').addEventListener('click',async()=>{
     thigh:num($('mThigh').value)||null,
     chest:num($('mChest').value)||null,
   };
-  state.measurements={...local,savedAt:new Date().toISOString()};
+  if(!correcting)state.measurements={...local,savedAt:new Date().toISOString()};
   const history=(Array.isArray(state.measurementHistory)?state.measurementHistory:[]).filter(item=>item.date!==date);
-  state.measurementHistory=[local,...history].slice(0,200);
+  state.measurementHistory=[local,...history].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,200);
+  measureEditDate='';
   saveState();
   renderApp();
   const remote={
@@ -1608,8 +1734,9 @@ $('saveMeasurements').addEventListener('click',async()=>{
     ...(local.arm?{arm:local.arm}:{}),
     ...(local.thigh?{thigh:local.thigh}:{}),
   };
+  showMeasureEditState();
   const synced=await syncHistoryPatch({weights:[],measurements:[remote]});
-  $('measureSaved').textContent=synced?'Medidas salvas na sua conta.':'Medidas salvas; sincronização pendente.';
+  $('measureSaved').textContent=synced?(correcting?'Medidas corrigidas na sua conta.':'Medidas salvas na sua conta.'):'Medidas salvas; sincronização pendente.';
   toast(synced?'Medidas sincronizadas':'Medidas salvas');
 });
 $('addActivity')?.addEventListener('click',async()=>{
