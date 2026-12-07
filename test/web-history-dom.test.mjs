@@ -316,6 +316,9 @@ test('weight evolution reads eight synced daily weights in Profile and Weight wi
       assert.equal(root.querySelectorAll('circle.weight-chart-point').length,8,id+' one latest reading per day');
       assert.match(root.textContent,/100,7 kg/);
       assert.match(root.textContent,/-6,0 kg/);
+      assert.match(root.textContent,/Desde o último peso/);
+      assert.match(root.querySelector('.weight-chart-summary').className,/with-compare/);
+      assert.match(root.textContent,/0,0 kg[\s\S]*vs\. 07\/10/,id+' no change since the previous reading');
       assert.match(root.querySelector('svg').getAttribute('aria-label'),/Evolução do peso de 106,7 kg/);
     }
     assert.match(w.document.getElementById('weightHistory').textContent,/106,7/,'all daily history visible');
@@ -324,6 +327,8 @@ test('weight evolution reads eight synced daily weights in Profile and Weight wi
     w.document.getElementById('addWeight').click();
     await pause();
     assert.match(w.document.getElementById('weightChartProfile').textContent,/99,3 kg/,'new weight refreshes chart');
+    assert.match(w.document.getElementById('weightChartProfile').textContent,/-1,4 kg[\s\S]*vs\. 08\/10/,'difference to the previous reading');
+    assert.ok(w.document.getElementById('weightChartProfile').querySelector('.weight-chart-delta.down'));
   } finally {h.dom.window.close()}
 });
 
@@ -341,6 +346,7 @@ test('weight chart shows an empty state and single-point state without inventing
     assert.equal(root.querySelectorAll('circle.weight-chart-point').length,1);
     assert.match(root.textContent,/82,6 kg/);
     assert.match(root.textContent,/Registre outro dia/);
+    assert.doesNotMatch(root.textContent,/Desde o último peso/,'one reading has nothing to compare');
     assert.doesNotMatch(root.innerHTML,/NaN|Infinity/);
   } finally {h.dom.window.close()}
 });
@@ -368,6 +374,7 @@ test('weight chart includes earliest lifetime reading even when more than twelve
       assert.match(root.textContent,/110,0 kg/);
       assert.match(root.textContent,/101,5 kg/);
       assert.match(root.textContent,/-8,5 kg/);
+      assert.match(root.textContent,/-0,5 kg[\s\S]*vs\. 17\/09/);
       assert.match(root.textContent,/Histórico completo/);
       const svg=root.querySelector('svg');
       assert.match(svg.getAttribute('aria-label'),/Evolução do peso de 110,0 kg em 01\/09/);
