@@ -86,8 +86,12 @@ test('application shield stays protected inside the cycle and drops only when a 
   assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30','2026-12-07'),day(9)).status,'ON_TRACK');
   assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30','2026-12-07'),day(9)).next,'2026-12-14');
   assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30','2026-12-07'),day(14)).status,'DUE_TODAY');
-  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30'),day(9)).status,'ON_TRACK','a dose taken a couple of days late is still inside the tolerance');
-  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30'),day(11)).status,'OVERDUE','Monday 07/12 was not registered');
+  // Like the Android app: a forgotten dose zeroes the shield from the next day on.
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30'),day(8)).status,'OVERDUE','Monday 07/12 not registered: Tuesday already zero');
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30'),day(11)).status,'OVERDUE');
+  // A dose taken a day late still covers the scheduled date, so the shield recovers.
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30','2026-12-08'),day(8)).status,'CONFIRMED_TODAY');
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30','2026-12-08'),day(9)).status,'ON_TRACK');
   // Declining the missed-dose prompt stops the shield from staying down for that date.
-  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30'),day(11),{dismissed:{'2026-12-07':1}}).status,'ON_TRACK');
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30'),day(8),{dismissed:{'2026-12-07':1}}).status,'ON_TRACK');
 });

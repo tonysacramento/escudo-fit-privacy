@@ -70,7 +70,7 @@
   /** Past scheduled dates (oldest first) with no application within the tolerance,
    * from the schedule's reference date (first dose), looking back at most lookbackDays.
    * Only uses a schedule the person saved; the date of today is never "missed". */
-  const missedApplications=(setting,applications,now,{lookbackDays=366,dismissed={}}={})=>{
+  const missedApplications=(setting,applications,now,{lookbackDays=366,dismissed={},strict=false}={})=>{
     const anchor=parseDay(setting?.anchor);
     if(!anchor||!['DAILY','WEEKLY','MONTHLY','OTHER'].includes(setting.frequency))return [];
     if(setting.frequency==='OTHER'&&!(Number.isInteger(Number(setting.intervalDays))&&
@@ -87,7 +87,8 @@
       let covered=false;
       for(let k=-tol;k<=tol&&!covered;k++)covered=applied.has(dayKey(addDays(day,k)));
       // A late application may still be inside the window that ends after today.
-      if(!covered&&addDays(day,tol)>=today)continue;
+      // strict (shield): no grace window, a past dose without registration counts from the next day on.
+      if(!strict&&!covered&&addDays(day,tol)>=today)continue;
       if(!covered)missed.push({date:key,earliest:dayKey(addDays(day,-tol)),
         latest:dayKey(addDays(day,Math.min(tol,Math.round((today-day)/86400000)-1)))});
     }
@@ -111,7 +112,7 @@
     const validSchedule=anchor&&['DAILY','WEEKLY','MONTHLY','OTHER'].includes(setting.frequency)&&
       (setting.frequency!=='OTHER'||(Number.isInteger(Number(setting.intervalDays))&&Number(setting.intervalDays)>=2&&Number(setting.intervalDays)<=30));
     if(validSchedule){
-      const missed=missedApplications(setting,applications,now,{dismissed});
+      const missed=missedApplications(setting,applications,now,{dismissed,strict:true});
       if(missed.length)return {status:'OVERDUE',date:missed[missed.length-1].date};
       const todayNoon=parseDay(today),tol=scheduleTolerance(setting);
       let next=null;
