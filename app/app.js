@@ -622,14 +622,20 @@ function renderApp(){
   const medicationVisible=canInstallFullPwa()||medicationConfigured||state.applications?.length>0;
   if($('medicationDashboardCard'))$('medicationDashboardCard').classList.toggle('hidden',!medicationVisible);
   if($('navMedication'))$('navMedication').classList.toggle('hidden',!medicationVisible);
-  setText('medicationDashboardPct',applicationConfirmed?'100%':'0%');
-  setText('applicationDetailPct',applicationConfirmed?'100%':'0%');
-  setText('medicationStatusPill',applicationConfirmed?'ESCUDO PROTEGIDO':'CONSULTAR CICLO');
-  setText('medicationLabel',applicationConfirmed?'Aplicação confirmada hoje':'Ciclo de aplicação');
-  setText('applicationDetailLabel',applicationConfirmed?'Aplicação confirmada hoje':'Consulte seu ciclo');
-  setText('medicationHint',applicationConfirmed?'Registro de hoje salvo na Conta Google.':'Consulte o cronograma e o histórico de aplicações.');
-  setShieldFill('medicationDashboardBadge',applicationConfirmed?100:0);
-  setShieldFill('applicationShieldBadge',applicationConfirmed?100:0);
+  // Like the Android app: after an application the shield stays protected for the whole cycle ("em dia");
+  // it drops only when a dose is due or was missed. The missed-dose prompt keeps asking about forgotten days.
+  const cycle=applicationConfirmed?{status:'CONFIRMED_TODAY'}:(webReminderUI?.cycleStatus?.()||{status:'NONE'});
+  const onTrack=cycle.status==='ON_TRACK';
+  const applicationProtected=applicationConfirmed||onTrack;
+  const nextDay=cycle.next?brDay(cycle.next)+' ('+weekdayName(cycle.next)+')':'';
+  setText('medicationDashboardPct',applicationProtected?'100%':'0%');
+  setText('applicationDetailPct',applicationProtected?'100%':'0%');
+  setText('medicationStatusPill',applicationProtected?'ESCUDO PROTEGIDO':cycle.status==='DUE_TODAY'||cycle.status==='OVERDUE'?'ATENÇÃO AO CICLO':'CONSULTAR CICLO');
+  setText('medicationLabel',applicationConfirmed?'Aplicação confirmada hoje':onTrack?'Ciclo em dia':cycle.status==='DUE_TODAY'?'Dia de aplicação':cycle.status==='OVERDUE'?'Aplicação pendente':'Ciclo de aplicação');
+  setText('applicationDetailLabel',applicationConfirmed?'Aplicação confirmada hoje':onTrack?'Ciclo em dia':cycle.status==='DUE_TODAY'?'Dia de aplicação':cycle.status==='OVERDUE'?'Aplicação pendente':'Consulte seu ciclo');
+  setText('medicationHint',applicationConfirmed?'Registro de hoje salvo na Conta Google.':onTrack?(nextDay?'Próxima aplicação prevista: '+nextDay+'.':'Sua última aplicação está dentro do ciclo.'):cycle.status==='DUE_TODAY'?'Hoje é o dia previsto. Registre quando aplicar.':cycle.status==='OVERDUE'?'Há aplicação prevista sem registro. Confira o histórico.':'Consulte o cronograma e o histórico de aplicações.');
+  setShieldFill('medicationDashboardBadge',applicationProtected?100:0);
+  setShieldFill('applicationShieldBadge',applicationProtected?100:0);
 
   setText('dailyScore',score+'%');
   setShieldFill('dailyShieldBadge',score);
@@ -2204,7 +2210,8 @@ const webReminderUI=window.EscudoFitWebReminders?.mount({
     userId:auth?.user?.id||'',
     water:Number(state.water)||0,
     waterGoal:Number(state.waterGoal)||0,
-    applications:state.applications
+    applications:state.applications,
+    medication:state.treatment?.medication||''
   }),
   onToast:toast,
 });
