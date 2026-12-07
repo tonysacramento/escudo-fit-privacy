@@ -424,6 +424,10 @@ function renderWeightChart(containerId){
   const earliest=series[0],latest=series[series.length-1];
   const change=latest.kg-earliest.kg;
   const delta=series.length>1?(change>0?'+':'')+fmt(change)+' kg':'—';
+  // Difference between the previous record and the current one (the last step, not the whole journey).
+  const previous=series.length>1?series[series.length-2]:null;
+  const step=previous?Math.round((latest.kg-previous.kg)*100)/100:0;
+  const compare=previous?'<div><small>Desde o último peso</small><strong class="weight-chart-delta'+(step<0?' down':step>0?' up':'')+'">'+(step>0?'+':'')+fmt(step)+' kg</strong><small>vs. '+displayDay(previous.day)+'</small></div>':'';
   const shown=series.slice(-WEIGHT_CHART_BARS);
   const chartWidth=360,left=6,right=354,top=34,bottom=150;
   const low=Math.min(...shown.map(p=>p.kg)),high=Math.max(...shown.map(p=>p.kg));
@@ -445,10 +449,10 @@ function renderWeightChart(containerId){
   const aria='Evolução do peso de '+fmt(earliest.kg)+' kg em '+displayDay(earliest.day)+
     ' para '+fmt(latest.kg)+' kg em '+displayDay(latest.day)+'. '+series.length+' dias com registros; '+
     'gráfico de barras dos '+shown.length+' mais recentes.';
-  root.innerHTML='<div class="weight-chart-summary">'+
+  root.innerHTML='<div class="weight-chart-summary'+(previous?' with-compare':'')+'">'+
     '<div><small>Início da jornada</small><strong>'+fmt(earliest.kg)+' kg</strong><small>'+displayDay(earliest.day)+'</small></div>'+
     '<div><small>Peso atual registrado</small><strong class="weight-chart-current">'+fmt(latest.kg)+' kg</strong><small>'+displayDay(latest.day)+'</small></div>'+
-    '<div><small>Variação total</small><strong class="weight-chart-delta'+(change<0?' down':change>0?' up':'')+'">'+delta+'</strong></div></div>'+
+    '<div><small>Variação total</small><strong class="weight-chart-delta'+(change<0?' down':change>0?' up':'')+'">'+delta+'</strong></div>'+compare+'</div>'+
     '<div class="weight-chart-frame"><svg class="weight-chart-svg" viewBox="0 0 '+chartWidth+' 182" role="img" aria-label="'+aria+'">'+
     rects+line+dots+'</svg></div>'+
     '<p class="weight-chart-caption">Histórico completo • '+series.length+
