@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
-const { dueHydration, dueApplication, applicationCycle }=require('../app/web-reminders.js');
+const { dueHydration, dueApplication, applicationCycle, overdueAlert }=require('../app/web-reminders.js');
 
 test('hydration is disabled unless explicitly enabled, respects user hours and cadence',()=>{
   const s={enabled:true,intervalHours:2,start:'07:00',end:'22:00'};
@@ -94,4 +94,24 @@ test('application shield stays protected inside the cycle and drops only when a 
   assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30','2026-12-08'),day(9)).status,'ON_TRACK');
   // Declining the missed-dose prompt stops the shield from staying down for that date.
   assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30'),day(8),{dismissed:{'2026-12-07':1}}).status,'ON_TRACK');
+});
+
+test('late-dose alert: once per day from the reminder time, only with the reminder on, silenced by "não" and by a late registration',()=>{
+  const at=(d,h,m=0)=>new Date(2026,11,d,h,m);
+  const apps=(...dates)=>dates.map(d=>({id:'a'+d,scheduledDateIso:d}));
+  const weekly={enabled:true,frequency:'WEEKLY',weekday:1,intervalDays:7,anchor:'2026-11-30',time:'09:00'};
+  // Monday 07/12 was forgotten; Tuesday 08/12 is the first day after.
+  assert.equal(overdueAlert(weekly,apps('2026-11-30'),at(8,8,59)),null,'before the reminder time');
+  const alert=overdueAlert(weekly,apps('2026-11-30'),at(8,9,0));
+  assert.equal(alert.title,'Escudo Fit • Aplicação');
+  assert.match(alert.body,/prevista para 07\/12 ainda não foi registrada/);
+  assert.equal(alert.id,'2026-12-08:overdue:2026-12-07');
+  assert.equal(overdueAlert(weekly,apps('2026-11-30'),at(8,18,30)).id,alert.id,'same id all day, so it is sent once');
+  assert.equal(overdueAlert(weekly,apps('2026-11-30'),at(9,10)).id,'2026-12-09:overdue:2026-12-07','new day, new alert while still pending');
+  assert.equal(overdueAlert({...weekly,enabled:false},apps('2026-11-30'),at(8,10)),null,'reminder off');
+  assert.equal(overdueAlert(weekly,apps('2026-11-30'),at(8,10),{dismissed:{'2026-12-07':1}}),null,'answered "não"');
+  assert.equal(overdueAlert(weekly,apps('2026-11-30','2026-12-08'),at(8,10)),null,'late dose registered today covers it');
+  assert.equal(overdueAlert(weekly,apps('2026-11-30','2026-12-07'),at(8,10)),null,'nothing pending');
+  const two=overdueAlert({...weekly,frequency:'DAILY'},apps('2026-12-05'),at(8,10));
+  assert.match(two.body,/aplicações previstas ainda não foram registradas/);
 });

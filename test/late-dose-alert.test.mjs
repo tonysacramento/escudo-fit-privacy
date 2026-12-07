@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const require=createRequire(import.meta.url);
+const { JSDOM }=require('jsdom');
+const html=readFileSync('app/index.html','utf8');
+const lib=readFileSync('app/web-reminders.js','utf8');
+const pause=(ms=30)=>new Promise(r=>setTimeout(r,ms));
+
+test('late-dose alert is shown like the water alert (toast + system notification) once per day',async()=>{
+  const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
+  const {window}=dom;
+  try{
+    const shown=[],toasts=[];
+    window.Notification=function(){};window.Notification.permission='granted';
+    Object.defineProperty(window.navigator,'serviceWorker',{value:{getRegistration:async()=>({showNotification:async(title,opts)=>{shown.push({title,body:opts.body,tag:opts.tag})}})}});
+    window.eval(lib);
+    window.localStorage.setItem('escudofit_web_reminder_prefs_v1_u1',JSON.stringify({
+      hydration:{enabled:false,intervalHours:2,start:'07:00',end:'22:00'},
+      application:{enabled:true,frequency:'WEEKLY',weekday:1,intervalDays:7,anchor:'2026-11-30',time:'09:00'},
+      sent:{},missedDismissed:{}
+    }));
+    const ui=window.EscudoFitWebReminders.mount({
+      getContext:()=>({authenticated:true,userId:'u1',water:0,waterGoal:0,medication:'MOUNJARO',
+        applications:[{id:'a1',scheduledDateIso:'2026-11-30'}]}),
+      onToast:text=>toasts.push(text),
+    });
+    ui.tick(new Date(2026,11,8,8,30));
+    await pause();
+    assert.equal(shown.length,0,'before the reminder time');
+    ui.tick(new Date(2026,11,8,9,5));
+    await pause();
+    assert.equal(shown.length,1);
+    assert.equal(shown[0].title,'Escudo Fit • Aplicação');
+    assert.match(shown[0].body,/prevista para 07\/12 ainda não foi registrada/);
+    assert.match(toasts.at(-1),/Confirme no Escudo Fit/);
+    ui.tick(new Date(2026,11,8,15,0));
+    await pause();
+    assert.equal(shown.length,1,'not repeated on the same day');
+    ui.tick(new Date(2026,11,9,9,5));
+    await pause();
+    assert.equal(shown.length,2,'next day while still pending');
+  }finally{window.close()}
+});
