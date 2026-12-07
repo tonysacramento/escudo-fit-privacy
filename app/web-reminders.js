@@ -93,6 +93,45 @@
     }
     return missed;
   };
+  // Daily medications (liraglutide and oral semaglutide); everything else in the catalog is weekly.
+  const DAILY_MEDICATIONS=new Set(['SAXENDA','VICTOZA','LIPOLESS','OLIRE','LIRUX','RYBELSUS']);
+  const dayNumber=key=>{const d=parseDay(key);return d?Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000):null};
+  const addKeyDays=(key,n)=>dayKey(addDays(parseDay(key),n));
+  /** Shield state of the application, like the Android app: CONFIRMED_TODAY and ON_TRACK (inside the
+   * cycle, nothing pending) are protected; DUE_TODAY / OVERDUE are not; NONE = no application yet.
+   * With a saved schedule it follows the schedule (and reuses the missed-dose rules); otherwise it uses
+   * the cycle of the medication counted from the last application. */
+  const applicationCycle=(setting,medication,applications,now,{dismissed={}}={})=>{
+    const today=dayKey(now);
+    const days=[...new Set((Array.isArray(applications)?applications:[]).map(item=>
+      item?.scheduledDateIso||(item?.at?dayKey(new Date(item.at)):'')).filter(key=>parseDay(key)))].sort();
+    if(days.includes(today))return {status:'CONFIRMED_TODAY'};
+    if(!days.length)return {status:'NONE'};
+    const anchor=parseDay(setting?.anchor);
+    const validSchedule=anchor&&['DAILY','WEEKLY','MONTHLY','OTHER'].includes(setting.frequency)&&
+      (setting.frequency!=='OTHER'||(Number.isInteger(Number(setting.intervalDays))&&Number(setting.intervalDays)>=2&&Number(setting.intervalDays)<=30));
+    if(validSchedule){
+      const missed=missedApplications(setting,applications,now,{dismissed});
+      if(missed.length)return {status:'OVERDUE',date:missed[missed.length-1].date};
+      const todayNoon=parseDay(today),tol=scheduleTolerance(setting);
+      let next=null;
+      for(let k=0;k<=400&&!next;k++){
+        const day=addDays(todayNoon,k);
+        if(scheduledOn(setting,day,anchor))next=dayKey(day);
+      }
+      if(next===today){
+        let early=false;
+        for(let k=1;k<=tol&&!early;k++)early=days.includes(addKeyDays(today,-k));
+        if(!early)return {status:'DUE_TODAY',date:today};
+        for(let k=1;k<=400;k++){const day=addDays(todayNoon,k);if(scheduledOn(setting,day,anchor)){next=dayKey(day);break}}
+      }
+      return {status:'ON_TRACK',next};
+    }
+    const cycle=DAILY_MEDICATIONS.has(medication)?1:7;
+    const last=days[days.length-1],since=dayNumber(today)-dayNumber(last);
+    if(since<cycle)return {status:'ON_TRACK',next:addKeyDays(last,cycle)};
+    return {status:since===cycle?'DUE_TODAY':'OVERDUE',date:addKeyDays(last,cycle)};
+  };
   function mount({getContext,onToast}){
     const get=id=>document.getElementById(id);
     let displayedAccount=null;
@@ -226,8 +265,13 @@
       const prefs=load(ctx.userId);
       prefs.missedDismissed={...(prefs.missedDismissed||{}),[date]:Date.now()};save(ctx.userId,prefs);
     }
-    return {refresh,tick,missed,dismissMissed};
+    function cycleStatus(now=new Date()){
+      const ctx=getContext();if(!ctx.authenticated||!ctx.userId)return {status:'NONE'};
+      const prefs=load(ctx.userId);
+      return applicationCycle(prefs.application,ctx.medication,ctx.applications,now,{dismissed:prefs.missedDismissed||{}});
+    }
+    return {refresh,tick,missed,dismissMissed,cycleStatus};
   }
-  root.EscudoFitWebReminders={mount,dueHydration,dueApplication,missedApplications};
-  if(typeof module!=='undefined'&&module.exports)module.exports={dueHydration,dueApplication,missedApplications};
+  root.EscudoFitWebReminders={mount,dueHydration,dueApplication,missedApplications,applicationCycle};
+  if(typeof module!=='undefined'&&module.exports)module.exports={dueHydration,dueApplication,missedApplications,applicationCycle};
 })(typeof window!=='undefined'?window:globalThis);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
-const { dueHydration, dueApplication }=require('../app/web-reminders.js');
+const { dueHydration, dueApplication, applicationCycle }=require('../app/web-reminders.js');
 
 test('hydration is disabled unless explicitly enabled, respects user hours and cadence',()=>{
   const s={enabled:true,intervalHours:2,start:'07:00',end:'22:00'};
@@ -66,4 +66,28 @@ test('missed applications respect cycle, tolerance, reference date, today and di
   assert.deepEqual(m({...weekly,anchor:''},[],now),[]);
   assert.deepEqual(m({...weekly,frequency:'OTHER',intervalDays:1},[],now),[]);
   assert.equal(m(weekly,[{at:'2026-10-26T15:00:00'}],now).some(x=>x.date==='2026-10-26'),false,'legacy entries without scheduledDateIso count by day');
+});
+
+test('application shield stays protected inside the cycle and drops only when a dose is due or missed',()=>{
+  const day=(d)=>new Date(2026,11,d,10,0);
+  const apps=(...dates)=>dates.map(d=>({id:'a'+d,scheduledDateIso:d}));
+  // No schedule saved: weekly medication, counted from the last application.
+  const none={enabled:false,frequency:'WEEKLY',weekday:1,intervalDays:7,anchor:''};
+  assert.equal(applicationCycle(none,'MOUNJARO',[],day(7)).status,'NONE');
+  assert.equal(applicationCycle(none,'MOUNJARO',apps('2026-12-07'),day(7)).status,'CONFIRMED_TODAY');
+  for(const d of [8,9,10,11,12,13])assert.equal(applicationCycle(none,'MOUNJARO',apps('2026-12-07'),day(d)).status,'ON_TRACK','day '+d);
+  assert.equal(applicationCycle(none,'MOUNJARO',apps('2026-12-07'),day(8)).next,'2026-12-14');
+  assert.equal(applicationCycle(none,'MOUNJARO',apps('2026-12-07'),day(14)).status,'DUE_TODAY');
+  assert.equal(applicationCycle(none,'MOUNJARO',apps('2026-12-07'),day(16)).status,'OVERDUE');
+  // Daily medication: protected only on the day of the application.
+  assert.equal(applicationCycle(none,'SAXENDA',apps('2026-12-07'),day(8)).status,'DUE_TODAY');
+  // Saved weekly schedule (Mondays): follows the schedule and the missed-dose rules.
+  const weekly={enabled:true,frequency:'WEEKLY',weekday:1,intervalDays:7,anchor:'2026-11-30',time:'09:00'};
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30','2026-12-07'),day(9)).status,'ON_TRACK');
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30','2026-12-07'),day(9)).next,'2026-12-14');
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30','2026-12-07'),day(14)).status,'DUE_TODAY');
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30'),day(9)).status,'ON_TRACK','a dose taken a couple of days late is still inside the tolerance');
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30'),day(11)).status,'OVERDUE','Monday 07/12 was not registered');
+  // Declining the missed-dose prompt stops the shield from staying down for that date.
+  assert.equal(applicationCycle(weekly,'MOUNJARO',apps('2026-11-30'),day(11),{dismissed:{'2026-12-07':1}}).status,'ON_TRACK');
 });
