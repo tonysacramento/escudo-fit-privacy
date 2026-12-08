@@ -12,7 +12,7 @@ const pause=(ms=120)=>new Promise(resolve=>setTimeout(resolve,ms));
 const DAY=86400000;
 const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
-async function boot({history={},hidden=false,reminders=false}={}){
+async function boot({history={},hidden=false,reminders=false,seen=false,gate=null,profileSaved=false}={}){
   const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
   const {window}=dom;
   window.scrollTo=()=>{};
@@ -22,13 +22,15 @@ async function boot({history={},hidden=false,reminders=false}={}){
     access_token:'test-access',refresh_token:'test-refresh',entitlement:{mode:'PREMIUM'}
   }));
   if(hidden)window.localStorage.setItem('escudofit_guide_v1_qa-user',JSON.stringify({hidden:true}));
+  if(profileSaved)window.localStorage.setItem('escudofit_web_user_v2_qa-user',JSON.stringify({profile:{name:'Maria',onboardedAt:new Date().toISOString()}}));
+  if(seen)window.localStorage.setItem('escudofit_guide_v1_qa-user',JSON.stringify({seen:true}));
   if(reminders)window.localStorage.setItem('escudofit_web_reminder_prefs_v1_qa-user',JSON.stringify({hydration:{enabled:true,intervalHours:2,start:'07:00',end:'22:00'},application:{enabled:false,frequency:'WEEKLY',weekday:1,intervalDays:7,anchor:'',time:'09:00'},sent:{},missedDismissed:{}}));
   window.fetch=async(url)=>{
     const path=String(url).replace(/^https?:\/\/[^/]+/,'');
     let data={};
     if(path.endsWith('/entitlement/me'))data={mode:'PREMIUM'};
     else if(path.endsWith('/me'))data={user:{id:'qa-user',email:'qa@example.invalid',name:'QA'}};
-    else if(path.endsWith('/history'))data=history;
+    else if(path.endsWith('/history')){if(gate)await gate;data=history}
     else if(path.endsWith('/history/backup'))data={revision:0,entries:[]};
     else if(path.endsWith('/history/sync'))data={synced:true};
     else if(/\/hevy/.test(path))data={connected:false};
@@ -102,7 +104,7 @@ test('an account that already did everything sees "Tudo pronto" once and can clo
     water:[{date:day,consumedMl:500,updatedAtMs:Date.now()}],
     nutrition:[{date:day,updatedAtMs:Date.now(),meals:[{id:'m1',mealType:'LUNCH',proteinG:20,timestampMs:Date.now()}]}],
   };
-  const {window,get}=await boot({history,reminders:true});
+  const {window,get}=await boot({history,reminders:true,seen:true});
   try{
     // the profile step is done once a name is saved (or after the first-run onboarding)
     assert.match(get('guideProgress').textContent,/5 de 6/);
@@ -179,5 +181,42 @@ test('reminders step checks itself when a reminder is turned on and saved in the
     const steps=[...window.document.querySelectorAll('#guideSteps .guide-step')];
     assert.ok(steps[5].classList.contains('done'));
     assert.match(get('guideProgress').textContent,/1 de 6/);
+  }finally{await pause(150);window.close()}
+});
+
+test('an account that arrives with every step done never gets the guide; it is hidden for good without noise',async()=>{
+  const day=dayKey(new Date());
+  const history={
+    weights:[{id:'w1',weightKg:90,timestampMs:Date.now()-DAY,origin:'PROFILE'}],
+    applications:[{id:'a1',appliedAtMs:Date.now()-2*DAY,applicationSite:'ABDOMEN_LEFT',scheduledDateIso:dayKey(new Date(Date.now()-2*DAY))}],
+    water:[{date:day,consumedMl:500,updatedAtMs:Date.now()}],
+    nutrition:[{date:day,updatedAtMs:Date.now(),meals:[{id:'m1',mealType:'LUNCH',proteinG:20,timestampMs:Date.now()}]}],
+  };
+  const pending=await boot({history,reminders:true});
+  try{
+    // name is the only thing missing: the guide is shown, and it was "seen"
+    assert.ok(!pending.get('guideCard').classList.contains('hidden'));
+    assert.equal(JSON.parse(pending.window.localStorage.getItem('escudofit_guide_v1_qa-user')).seen,true);
+  }finally{await pause(150);pending.window.close()}
+  // The same account with the profile already saved arrives with everything done: no guide, hidden for good.
+  const complete=await boot({history,reminders:true,profileSaved:true});
+  try{
+    assert.ok(complete.get('guideCard').classList.contains('hidden'));
+    assert.equal(JSON.parse(complete.window.localStorage.getItem('escudofit_guide_v1_qa-user')).hidden,true);
+  }finally{await pause(150);complete.window.close()}
+});
+
+test('the card is drawn from local data before the history loads, so the screen does not jump',async()=>{
+  let release;const gate=new Promise(resolve=>{release=resolve});
+  const {window,get}=await boot({gate});
+  try{
+    // history still pending: the card is already there, drawn from this device's data
+    assert.ok(!get('guideCard').classList.contains('hidden'),'visible before the history arrives');
+    assert.match(get('guideProgress').textContent,/0 de 6/);
+    assert.equal(window.localStorage.getItem('escudofit_guide_v1_qa-user'),null,'nothing stored before the data is ready');
+    release();
+    await pause(300);
+    assert.ok(!get('guideCard').classList.contains('hidden'));
+    assert.equal(JSON.parse(window.localStorage.getItem('escudofit_guide_v1_qa-user')).seen,true);
   }finally{await pause(150);window.close()}
 });
