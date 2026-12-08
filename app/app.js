@@ -630,6 +630,20 @@ function renderApp(){
     '<small class="muted">Nenhuma refeição de dias anteriores.</small>';
 
   const medicationVisible=canInstallFullPwa()||medicationConfigured||state.applications?.length>0;
+  // Reminder card on every opening while a dose is unregistered, until it is registered or dismissed for that date.
+  {
+    const card=$('doseReminderCard');
+    if(card){
+      const info=medicationVisible?(webReminderUI?.doseReminder?.()||{pending:[]}):{pending:[]};
+      card.classList.toggle('hidden',!info.pending.length);
+      if(info.pending.length){
+        setText('doseReminderText',info.status==='DUE_TODAY'
+          ?'Hoje é o dia da sua aplicação. Registre quando aplicar.'
+          :info.pending.length===1?'A aplicação prevista para '+brDay(info.pending[0])+' ainda não foi registrada.'
+          :info.pending.length+' aplicações previstas ainda não foram registradas.');
+      }
+    }
+  }
   if($('medicationDashboardCard'))$('medicationDashboardCard').classList.toggle('hidden',!medicationVisible);
   if($('navMedication'))$('navMedication').classList.toggle('hidden',!medicationVisible);
   // Like the Android app: after an application the shield stays protected for the whole cycle ("em dia");
@@ -1809,6 +1823,12 @@ function openMissedForm(){
   renderMissedApplication();
 }
 $('missedApplicationYes')?.addEventListener('click',openMissedForm);
+$('doseReminderRegister')?.addEventListener('click',()=>activateView('applications'));
+$('doseReminderSkip')?.addEventListener('click',()=>{
+  const info=webReminderUI?.doseReminder?.()||{pending:[]};
+  for(const date of info.pending)webReminderUI.dismissMissed(date);
+  renderApp();
+});
 $('missedApplicationNo')?.addEventListener('click',()=>{
   const list=webReminderUI?.missed?.()||[];
   for(const m of list)webReminderUI.dismissMissed(m.date);

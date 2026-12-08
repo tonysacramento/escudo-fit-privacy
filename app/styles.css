@@ -1079,3 +1079,4 @@ button.history-row.editable strong::after{content:' ✏️';font-size:.85em}
 button.history-row.editable:focus-visible,button.history-row.editable:hover{background:rgba(90,242,247,.07)}
 #leaveGuard{position:fixed;inset:0;z-index:1100}
 #leaveGuard .web-access-panel{gap:12px}
+.dose-reminder-card{border-color:var(--app-gold)}
