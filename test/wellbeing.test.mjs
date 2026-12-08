@@ -120,19 +120,23 @@ test('with tips on: general text, warning, red flags, sources with links and the
     assert.ok(!tip.classList.contains('hidden'));
     assert.match(tip.textContent,/Refeições menores e mais frequentes/);
     assert.match(tip.textContent,/Se o enjoo for forte/);
-    assert.match(tip.textContent,/Procure atendimento se houver dor de estômago forte/);
+    assert.match(tip.textContent,/Procure atendimento imediato se houver dor forte e que não passa na parte de cima da barriga/);
+    assert.match(tip.textContent,/prisão de ventre grave com barriga inchada e dor/);
+    assert.match(tip.textContent,/piora repentina da visão/);
+    assert.match(tip.textContent,/Sinais de alerta conforme as bulas do Saxenda, Ozempic, Wegovy e Mounjaro/);
     assert.match(tip.textContent,/Baseado em orientações gerais de Cleveland Clinic e Mayo Clinic Diet/);
-    assert.equal(tip.querySelectorAll('a[href^="https://"]').length,2);
+    assert.equal(tip.querySelectorAll('a[href^="https://"]').length,3,'2 general sources + the label bulletin');
+    assert.ok(tip.querySelector('a[href="https://consultas.anvisa.gov.br/#/bulario/"]'));
     assert.match(tip.textContent,/Não substituem a orientação do seu médico ou nutricionista/);
     assert.doesNotMatch(tip.textContent,/ondansetrona|laxante|dose|medicamento/i,'no drug or dose advice');
     // A partner nutritionist's signature replaces the general sources.
     window.EscudoWellbeingContent.reviewer={name:'Ana Souza',crn:'CRN-3 12345',reviewedAt:'12/2026'};
     window.document.querySelector('[data-wellbeing="nausea"]').click();
     assert.match(get('wellbeingTip').textContent,/Conteúdo revisado por Ana Souza, CRN-3 12345, em 12\/2026\./);
-    assert.equal(get('wellbeingTip').querySelectorAll('a').length,0);
+    assert.equal(get('wellbeingTip').querySelectorAll('a').length,1,'only the Anvisa bulletin link remains');
     // "Estou bem" has no warning or red-flag line.
     window.document.querySelector('[data-wellbeing="well"]').click();
-    assert.doesNotMatch(get('wellbeingTip').textContent,/Procure atendimento/);
+    assert.doesNotMatch(get('wellbeingTip').textContent,/Procure atendimento|Anvisa/);
   }finally{await pause(150);window.close()}
 });
 

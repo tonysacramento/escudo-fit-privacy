@@ -1717,7 +1717,7 @@ function wellbeingShowResult(record){
     :'Baseado em orientações gerais de '+(c.sources||[]).map(s=>'<a href="'+escapeText(s.url)+'" target="_blank" rel="noopener noreferrer">'+escapeText(s.name)+'</a>').join(' e ')+', resumidas e traduzidas pelo Escudo Fit.';
   tip.innerHTML='<p>'+escapeText(symptom.tip)+'</p>'+
     (symptom.warning?'<p><b>'+escapeText(symptom.warning)+'</b></p>':'')+
-    (symptom.id==='well'?'':'<small>'+escapeText(c.alert)+'</small>')+
+    (symptom.id==='well'?'':'<small>'+escapeText(c.alert)+'</small>'+(c.alertSource?'<small>'+escapeText(c.alertSource.text)+' <a href="'+escapeText(c.alertSource.url)+'" target="_blank" rel="noopener noreferrer">Abrir o Bulário</a></small>':''))+
     '<small>'+attribution+'</small>'+
     '<small>'+escapeText(c.disclaimer)+'</small>';
   tip.classList.remove('hidden');
