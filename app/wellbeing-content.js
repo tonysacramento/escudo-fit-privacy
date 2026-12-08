@@ -1,10 +1,11 @@
 /* Escudo Fit Web: texts of the wellbeing (symptom) screen. General, educational information only.
- * The tips stay OFF until their final wording is approved (tipsEnabled). When a partner nutritionist reviews them,
- * fill `reviewer` (name, CRN, review date) and the card shows her signature instead of the general sources. */
+ * The tips are ON (owner decision, 08/12) and always carry their attribution: the general sources below, or, when a
+ * partner nutritionist reviews them, her signature in `reviewer` (name, CRN, review date). Without a signature or
+ * sources the screen shows no tip at all. To switch the tips off set tipsEnabled to false. */
 (function(root){
   'use strict';
   const content={
-    tipsEnabled:false,
+    tipsEnabled:true,
     reviewer:{name:'',crn:'',reviewedAt:''},
     sources:[
       {name:'Cleveland Clinic',url:'https://health.clevelandclinic.org/how-to-manage-glp-1-side-effects'},

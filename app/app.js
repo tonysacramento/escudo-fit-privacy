@@ -1712,6 +1712,8 @@ function wellbeingShowResult(record){
   if(!wellbeingTipsOn()||!symptom||!c){tip.classList.add('hidden');tip.innerHTML='';return}
   const reviewer=c.reviewer||{};
   const signed=reviewer.name&&reviewer.crn&&reviewer.reviewedAt;
+  // Never show a tip without its attribution.
+  if(!signed&&!(c.sources||[]).length){tip.classList.add('hidden');tip.innerHTML='';return}
   const attribution=signed
     ?'Conteúdo revisado por '+escapeText(reviewer.name)+', '+escapeText(reviewer.crn)+', em '+escapeText(reviewer.reviewedAt)+'.'
     :'Baseado em orientações gerais de '+(c.sources||[]).map(s=>'<a href="'+escapeText(s.url)+'" target="_blank" rel="noopener noreferrer">'+escapeText(s.name)+'</a>').join(' e ')+', resumidas e traduzidas pelo Escudo Fit.';

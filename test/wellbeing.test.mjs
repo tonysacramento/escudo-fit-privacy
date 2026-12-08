@@ -98,20 +98,37 @@ test('meals of the last 6 hours are listed as a fact; older ones and "Estou bem"
   }finally{await pause(150);window.close()}
 });
 
-test('tips are OFF by default: only the registration is shown, no advice text',async()=>{
+test('tips are ON by default with the general sources, and no signature is shown without a reviewer',async()=>{
   const {window,get}=await boot();
   try{
+    assert.equal(window.EscudoWellbeingContent.tipsEnabled,true);
     window.activateView('wellbeing');
     window.document.querySelector('[data-wellbeing="nausea"]').click();
-    assert.ok(!get('wellbeingResult').classList.contains('hidden'));
-    assert.match(get('wellbeingResultTitle').textContent,/Enjoo registrado/);
-    assert.ok(get('wellbeingTip').classList.contains('hidden'));
-    assert.equal(get('wellbeingTip').innerHTML,'');
-    assert.equal(window.EscudoWellbeingContent.tipsEnabled,false);
+    assert.ok(!get('wellbeingTip').classList.contains('hidden'));
+    assert.match(get('wellbeingTip').textContent,/Refeições menores e mais frequentes/);
+    assert.match(get('wellbeingTip').textContent,/Baseado em orientações gerais de Cleveland Clinic e Mayo Clinic Diet/);
+    assert.doesNotMatch(get('wellbeingTip').textContent,/revisado por/i,'no reviewer, no signature');
+    assert.match(get('wellbeingTip').textContent,/Não substituem a orientação do seu médico ou nutricionista/);
   }finally{await pause(150);window.close()}
 });
 
-test('with tips on: general text, warning, red flags, sources with links and the disclaimer; a signed review replaces the sources',async()=>{
+test('a tip never appears without its attribution, and tipsEnabled=false hides every tip',async()=>{
+  const {window,get}=await boot();
+  try{
+    window.activateView('wellbeing');
+    window.EscudoWellbeingContent.sources=[];
+    window.document.querySelector('[data-wellbeing="nausea"]').click();
+    assert.ok(get('wellbeingTip').classList.contains('hidden'),'no sources and no signature: no tip');
+    window.EscudoWellbeingContent.reviewer={name:'Ana Souza',crn:'CRN-3 12345',reviewedAt:'12/2026'};
+    window.document.querySelector('[data-wellbeing="nausea"]').click();
+    assert.ok(!get('wellbeingTip').classList.contains('hidden'),'a signed review is enough');
+    window.EscudoWellbeingContent.tipsEnabled=false;
+    window.document.querySelector('[data-wellbeing="nausea"]').click();
+    assert.ok(get('wellbeingTip').classList.contains('hidden'));
+  }finally{await pause(150);window.close()}
+});
+
+test('tips content: general text, warning, red flags, sources with links and the disclaimer; a signed review replaces the sources',async()=>{
   const {window,get}=await boot({tips:true});
   try{
     window.activateView('wellbeing');
