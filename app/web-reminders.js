@@ -26,7 +26,9 @@
     const at=minutes(setting.time);
     if(at===null)return null;
     const nowMinutes=now.getHours()*60+now.getMinutes();
-    if(nowMinutes<at||nowMinutes-at>2)return null;
+    // From the reminder time to the end of the day: the exact minute rarely finds the page open, so the first
+    // visible check after it fires (the id is per day, so it is sent once).
+    if(nowMinutes<at)return null;
     const today=dayKey(now);
     const anchor=String(setting.anchor||'');
     const anchorDate=/^\d{4}-\d{2}-\d{2}$/.test(anchor)?new Date(anchor+'T12:00:00'):null;
@@ -263,7 +265,7 @@
       for(const old of expired)delete prefs.sent[old];
       const possible=[
         !achieved&&waterDue?{id:waterDue,title:'Escudo Fit • Água',body:'Hora de conferir sua hidratação de hoje.'}:null,
-        !hasAppliedToday&&applicationDue?{id:applicationDue,title:'Escudo Fit • Aplicação',body:'Consulte o cronograma da sua próxima aplicação no Escudo Fit.'}:null,
+        !hasAppliedToday&&applicationDue?{id:applicationDue,title:'Escudo Fit • Aplicação',body:'Hoje é o dia da sua aplicação. Registre no Escudo Fit quando aplicar.'}:null,
         overdueAlert(prefs.application,ctx.applications,now,{dismissed:prefs.missedDismissed||{}}),
       ].filter(Boolean);
       for(const message of possible){

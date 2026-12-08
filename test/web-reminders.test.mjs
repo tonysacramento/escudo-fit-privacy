@@ -19,7 +19,10 @@ test('application reminder supports daily, weekly and configurable multi-day cyc
   const now=new Date(2026,9,13,9,0);
   const s={enabled:true,frequency:'DAILY',weekday:1,intervalDays:3,anchor:'2026-10-10',time:'09:00'};
   assert.match(dueApplication(s,now),/2026-10-13:application:540$/);
-  assert.equal(dueApplication(s,new Date(2026,9,13,9,4)),null);
+  assert.equal(dueApplication(s,new Date(2026,9,13,8,59)),null,'before the reminder time');
+  assert.match(dueApplication(s,new Date(2026,9,13,9,4)),/2026-10-13:application:540$/,'first check after the minute still fires');
+  assert.match(dueApplication(s,new Date(2026,9,13,18,30)),/2026-10-13:application:540$/,'and any time later that day');
+  assert.equal(dueApplication(s,new Date(2026,9,13,18,30)),dueApplication(s,now),'same id all day, so it is sent once');
   assert.equal(dueApplication({...s,enabled:false},now),null);
   assert.equal(dueApplication({...s,anchor:'2026-10-14'},now),null);
   assert.equal(dueApplication({...s,frequency:'OTHER'},now),'2026-10-13:application:540');

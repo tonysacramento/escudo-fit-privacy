@@ -43,3 +43,39 @@ test('late-dose alert is shown like the water alert (toast + system notification
     assert.equal(shown.length,2,'next day while still pending');
   }finally{window.close()}
 });
+
+test('dose-day reminder fires on the first visible check after the time, once, and not when already registered',async()=>{
+  const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
+  const {window}=dom;
+  try{
+    const shown=[];
+    window.Notification=function(){};window.Notification.permission='granted';
+    Object.defineProperty(window.navigator,'serviceWorker',{value:{getRegistration:async()=>({showNotification:async(title,opts)=>{shown.push({title,body:opts.body})}})}});
+    window.eval(lib);
+    window.localStorage.setItem('escudofit_web_reminder_prefs_v1_u2',JSON.stringify({
+      hydration:{enabled:false,intervalHours:2,start:'07:00',end:'22:00'},
+      application:{enabled:true,frequency:'WEEKLY',weekday:1,intervalDays:7,anchor:'2026-11-30',time:'09:00'},
+      sent:{},missedDismissed:{}
+    }));
+    let applications=[{id:'a1',scheduledDateIso:'2026-11-30'}];
+    const ui=window.EscudoFitWebReminders.mount({
+      getContext:()=>({authenticated:true,userId:'u2',water:0,waterGoal:0,medication:'MOUNJARO',applications}),
+      onToast:()=>{},
+    });
+    ui.tick(new Date(2026,11,7,8,30)); // Monday 07/12, before the time
+    await pause();
+    assert.equal(shown.length,0);
+    ui.tick(new Date(2026,11,7,14,10)); // page opened in the afternoon
+    await pause();
+    assert.equal(shown.length,1);
+    assert.match(shown[0].body,/Hoje é o dia da sua aplicação/);
+    ui.tick(new Date(2026,11,7,16,0));
+    await pause();
+    assert.equal(shown.length,1,'once per day');
+    // another day of the cycle where the dose is registered: no reminder
+    applications=[{id:'a1',scheduledDateIso:'2026-11-30'},{id:'a2',scheduledDateIso:'2026-12-07'},{id:'a3',scheduledDateIso:'2026-12-14'}];
+    ui.tick(new Date(2026,11,14,15,0));
+    await pause();
+    assert.equal(shown.length,1,'already registered today');
+  }finally{window.close()}
+});

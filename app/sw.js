@@ -1,11 +1,11 @@
-const CACHE='escudo-fit-web-v62-application-late-alert-1';
+const CACHE='escudo-fit-web-v62-application-first-open-1';
 const ASSETS=[
   './',
   './index.html',
   './styles.css?v=web-v43-sync-recovery-39',
   './history-sync-contract.js?v=web-v43-sync-recovery-31',
   './history-backup-bridge.js?v=web-v43-sync-recovery-32',
-  './web-reminders.js?v=web-v43-sync-recovery-24',
+  './web-reminders.js?v=web-v43-sync-recovery-25',
   './monthly-summary.js?v=web-v43-sync-recovery-4',
   './hevy-link.js?v=web-hevy-4',
   './app.js?v=web-v43-sync-recovery-66',
