@@ -1622,12 +1622,22 @@ function guideStored(){try{return JSON.parse(localStorage.getItem(guideKey())||'
 function saveGuideStored(patch){try{localStorage.setItem(guideKey(),JSON.stringify({...guideStored(),...patch}))}catch{}}
 function renderGuide(){
   const card=$('guideCard');
-  const ready=accountUiReady&&guideDataReady&&webAccessAllowed();
+  const ready=accountUiReady&&webAccessAllowed();
   const total=GUIDE_STEPS.length;
   const done=GUIDE_STEPS.filter(step=>step.done()).length;
-  // Everyone sees it (first access, accounts stuck with no step, accounts already using the app) until the
-  // person hides it: dismissing it on the first opening ends it for good. Reopen from the profile.
-  const hidden=!ready||!!guideStored().hidden;
+  // Before the account history is read the card is drawn from the data already on this device, so the screen
+  // does not jump when it loads; nothing is stored yet. After that: an account that arrives with every step done
+  // never gets the guide (hidden for good, no "Tudo pronto" noise); everyone else sees it until finishing or hiding.
+  let hidden=!ready;
+  if(ready){
+    const stored=guideStored();
+    if(stored.hidden)hidden=true;
+    else if(!guideDataReady)hidden=done===total;
+    else if(!stored.seen){
+      if(done===total){saveGuideStored({hidden:true});hidden=true}
+      else saveGuideStored({seen:true});
+    }
+  }
   const activeView=document.querySelector('.app-view.active')?.dataset.view;
   // Banner of the screen being guided
   document.querySelectorAll('.guide-banner').forEach(banner=>{
