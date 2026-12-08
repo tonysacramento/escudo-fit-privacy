@@ -1615,14 +1615,24 @@ const GUIDE_STEPS=[
    done:()=>Number(state.water)>0||(Array.isArray(state.waterHistory)&&state.waterHistory.some(day=>Number(day?.consumedMl)>0))},
 ];
 const guideKey=()=>'escudofit_guide_v1_'+(auth?.user?.id||'guest');
-function guideHidden(){try{return JSON.parse(localStorage.getItem(guideKey())||'{}').hidden===true}catch{return false}}
-function setGuideHidden(hidden){try{localStorage.setItem(guideKey(),JSON.stringify({hidden}))}catch{}}
+function guideStored(){try{return JSON.parse(localStorage.getItem(guideKey())||'{}')||{}}catch{return {}}}
+function saveGuideStored(patch){try{localStorage.setItem(guideKey(),JSON.stringify({...guideStored(),...patch}))}catch{}}
 function renderGuide(){
   const card=$('guideCard');
   const ready=accountUiReady&&guideDataReady&&webAccessAllowed();
-  const hidden=!ready||guideHidden();
   const total=GUIDE_STEPS.length;
   const done=GUIDE_STEPS.filter(step=>step.done()).length;
+  // Who sees it: a first access, or an account stuck with no step done. Once shown it stays until the person
+  // finishes or hides it, so it keeps guiding after the first step. Accounts already using the app never get it
+  // unless they reopen it from the profile.
+  let hidden=true;
+  if(ready){
+    const stored=guideStored();
+    if(!stored.hidden){
+      if(stored.shown)hidden=false;
+      else if(done===0){saveGuideStored({shown:true});hidden=false}
+    }
+  }
   const activeView=document.querySelector('.app-view.active')?.dataset.view;
   // Banner of the screen being guided
   document.querySelectorAll('.guide-banner').forEach(banner=>{
@@ -1655,8 +1665,8 @@ $('guideSteps')?.addEventListener('click',event=>{
   const button=event.target.closest?.('[data-guide-go]');
   if(button)activateView(button.dataset.guideGo);
 });
-$('guideHide')?.addEventListener('click',()=>{setGuideHidden(true);renderGuide()});
-$('guideReopen')?.addEventListener('click',()=>{setGuideHidden(false);renderGuide();activateView('home');toast('Guia de primeiros passos reaberto')});
+$('guideHide')?.addEventListener('click',()=>{saveGuideStored({hidden:true});renderGuide()});
+$('guideReopen')?.addEventListener('click',()=>{saveGuideStored({hidden:false,shown:true});renderGuide();activateView('home');toast('Guia de primeiros passos reaberto')});
 document.querySelectorAll('[data-guide-home]').forEach(button=>button.addEventListener('click',()=>activateView('home')));
 
 // Correcting saved records (parity with the Android app): any weight, and the measurements of any date, can be fixed.

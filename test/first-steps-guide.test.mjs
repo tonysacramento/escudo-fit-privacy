@@ -12,7 +12,7 @@ const pause=(ms=120)=>new Promise(resolve=>setTimeout(resolve,ms));
 const DAY=86400000;
 const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
-async function boot({history={},hidden=false}={}){
+async function boot({history={},hidden=false,shown=false}={}){
   const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
   const {window}=dom;
   window.scrollTo=()=>{};
@@ -21,7 +21,7 @@ async function boot({history={},hidden=false}={}){
     user:{id:'qa-user',email:'qa@example.invalid',name:'QA'},
     access_token:'test-access',refresh_token:'test-refresh',entitlement:{mode:'PREMIUM'}
   }));
-  if(hidden)window.localStorage.setItem('escudofit_guide_v1_qa-user',JSON.stringify({hidden:true}));
+  if(hidden||shown)window.localStorage.setItem('escudofit_guide_v1_qa-user',JSON.stringify({hidden,shown}));
   window.fetch=async(url)=>{
     const path=String(url).replace(/^https?:\/\/[^/]+/,'');
     let data={};
@@ -100,7 +100,7 @@ test('an account that already did everything sees "Tudo pronto" once and can clo
     water:[{date:day,consumedMl:500,updatedAtMs:Date.now()}],
     nutrition:[{date:day,updatedAtMs:Date.now(),meals:[{id:'m1',mealType:'LUNCH',proteinG:20,timestampMs:Date.now()}]}],
   };
-  const {window,get}=await boot({history});
+  const {window,get}=await boot({history,shown:true});
   try{
     // the profile step is done once a name is saved (or after the first-run onboarding)
     assert.match(get('guideProgress').textContent,/4 de 5/);
@@ -131,4 +131,30 @@ test('hiding is remembered per account and the profile button reopens the guide'
     assert.ok(get('guideCard').classList.contains('hidden'));
     assert.equal(JSON.parse(window.localStorage.getItem('escudofit_guide_v1_qa-user')).hidden,true);
   }finally{await pause(150);window.close()}
+});
+
+test('who sees the guide: a first access or an account with no step done; accounts already using the app do not',async()=>{
+  // First access (nothing done): shown, and it keeps showing after the first step.
+  const fresh=await boot();
+  try{
+    assert.ok(!fresh.get('guideCard').classList.contains('hidden'));
+    assert.equal(JSON.parse(fresh.window.localStorage.getItem('escudofit_guide_v1_qa-user')).shown,true);
+    fresh.window.activateView('weight');
+    fresh.get('weightInput').value='88';
+    fresh.get('addWeight').click();
+    await pause();
+    fresh.window.activateView('home');
+    assert.match(fresh.get('guideProgress').textContent,/1 de 5/);
+    assert.ok(!fresh.get('guideCard').classList.contains('hidden'),'keeps guiding after the first step');
+  }finally{await pause(150);fresh.window.close()}
+  // An account that already uses the app (some steps done, never shown): no guide.
+  const used=await boot({history:{weights:[{id:'w1',weightKg:90,timestampMs:Date.now()-DAY,origin:'PROFILE'}]}});
+  try{
+    assert.ok(used.get('guideCard').classList.contains('hidden'));
+    assert.ok(used.window.document.querySelector('.guide-banner[data-guide-for="water"]').classList.contains('hidden'));
+    // ...but it can reopen it from the profile.
+    used.window.activateView('profile');
+    used.get('guideReopen').click();
+    assert.ok(!used.get('guideCard').classList.contains('hidden'));
+  }finally{await pause(150);used.window.close()}
 });
