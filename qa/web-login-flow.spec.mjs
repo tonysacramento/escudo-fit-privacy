@@ -1083,3 +1083,30 @@ test('connected Hevy imports automatically on open without pressing the button',
   await expect.poll(() => syncs).toBe(1);
   await expect.poll(() => toasts).toContain('1 treino importado do Hevy (04/12)');
 });
+
+test('system back from an inner screen returns to the home instead of leaving the app', async ({ page }) => {
+  const API='https://escudo-fit-api-v38-835029473980.us-central1.run.app/api/v38';
+  await page.addInitScript(() => {
+    localStorage.setItem('escudofit_web_auth_v1', JSON.stringify({
+      user:{id:'qa-back',email:'qa.back@example.com',name:'QA Back'},
+      entitlement:{mode:'PREMIUM',source:'ADMIN_GRANT',isActive:true,expiresAt:null,revalidateAfter:null},
+      access_token:'qa-back-access',
+      refresh_token:'qa-back-refresh'
+    }));
+  });
+  const json = body => ({status:200,contentType:'application/json',body:JSON.stringify(body)});
+  await page.route(API+'/me', r => r.fulfill(json({user:{id:'qa-back',email:'qa.back@example.com',name:'QA Back'}})));
+  await page.route(API+'/entitlement/me', r => r.fulfill(json({mode:'PREMIUM',source:'ADMIN_GRANT',isActive:true,expiresAt:null,revalidateAfter:null})));
+  await page.route(API+'/history', r => r.fulfill(json({weights:[{id:'qa-w1',weightKg:70,timestampMs:Date.now()-60000,origin:'PROFILE'}],measurements:[],applications:[],water:[]})));
+  await page.route(API+'/history/sync', r => r.fulfill(json({synced:true})));
+  await page.route(API+'/hevy', r => r.fulfill(json({connected:false})));
+
+  await page.goto('http://127.0.0.1:4173/app/', {waitUntil:'networkidle'});
+  await expect(page.locator('#appExperience')).toBeVisible();
+  await page.evaluate(() => window.activateView('weight'));
+  await expect(page.locator('.app-view.active')).toHaveAttribute('data-view','weight');
+  await page.goBack();
+  await expect(page.locator('.app-view.active')).toHaveAttribute('data-view','home');
+  await expect(page).toHaveURL(/\/app\/?$/);
+  await expect(page.locator('#appExperience')).toBeVisible();
+});
