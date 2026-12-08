@@ -1,14 +1,14 @@
-const CACHE='escudo-fit-web-v62-application-first-open-1';
+const CACHE='escudo-fit-web-v62-dose-card-1';
 const ASSETS=[
   './',
   './index.html',
-  './styles.css?v=web-v43-sync-recovery-39',
+  './styles.css?v=web-v43-sync-recovery-40',
   './history-sync-contract.js?v=web-v43-sync-recovery-31',
   './history-backup-bridge.js?v=web-v43-sync-recovery-32',
-  './web-reminders.js?v=web-v43-sync-recovery-25',
+  './web-reminders.js?v=web-v43-sync-recovery-26',
   './monthly-summary.js?v=web-v43-sync-recovery-4',
   './hevy-link.js?v=web-hevy-4',
-  './app.js?v=web-v43-sync-recovery-66',
+  './app.js?v=web-v43-sync-recovery-67',
   './body-map.js?v=web-v43-sync-recovery-20',
   './android-icon.svg',
   './icon-approved-v43.png',

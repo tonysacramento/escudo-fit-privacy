@@ -79,3 +79,39 @@ test('dose-day reminder fires on the first visible check after the time, once, a
     assert.equal(shown.length,1,'already registered today');
   }finally{window.close()}
 });
+
+test('"Não vou registrar" silences the reminders for that date but never raises the shield',async()=>{
+  const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
+  const {window}=dom;
+  try{
+    const shown=[];
+    window.Notification=function(){};window.Notification.permission='granted';
+    Object.defineProperty(window.navigator,'serviceWorker',{value:{getRegistration:async()=>({showNotification:async(title,opts)=>{shown.push({title,body:opts.body})}})}});
+    window.eval(lib);
+    window.localStorage.setItem('escudofit_web_reminder_prefs_v1_u3',JSON.stringify({
+      hydration:{enabled:false,intervalHours:2,start:'07:00',end:'22:00'},
+      application:{enabled:true,frequency:'WEEKLY',weekday:1,intervalDays:7,anchor:'2026-11-30',time:'09:00'},
+      sent:{},missedDismissed:{}
+    }));
+    const ui=window.EscudoFitWebReminders.mount({
+      getContext:()=>({authenticated:true,userId:'u3',water:0,waterGoal:0,medication:'MOUNJARO',
+        applications:[{id:'a1',scheduledDateIso:'2026-11-30'}]}),
+      onToast:()=>{},
+    });
+    const tue=new Date(2026,11,8,10,0); // Monday 07/12 forgotten
+    assert.equal(ui.cycleStatus(tue).status,'OVERDUE');
+    assert.deepEqual([...ui.doseReminder(tue).pending],['2026-12-07']);
+    ui.dismissMissed('2026-12-07');
+    assert.equal(ui.cycleStatus(tue).status,'OVERDUE','shield still at 0%');
+    assert.deepEqual([...ui.doseReminder(tue).pending],[],'card hidden');
+    ui.tick(tue);
+    await pause();
+    assert.equal(shown.length,0,'no notification for a dismissed date');
+    // The dose day itself: dismissing today silences the dose-day notification too.
+    const mon=new Date(2026,11,14,12,0);
+    ui.dismissMissed('2026-12-14');
+    ui.tick(mon);
+    await pause();
+    assert.equal(shown.length,0);
+  }finally{window.close()}
+});

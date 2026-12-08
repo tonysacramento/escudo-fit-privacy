@@ -115,7 +115,7 @@
       (setting.frequency!=='OTHER'||(Number.isInteger(Number(setting.intervalDays))&&Number(setting.intervalDays)>=2&&Number(setting.intervalDays)<=30));
     if(validSchedule){
       const missed=missedApplications(setting,applications,now,{dismissed,strict:true});
-      if(missed.length)return {status:'OVERDUE',date:missed[missed.length-1].date};
+      if(missed.length)return {status:'OVERDUE',date:missed[missed.length-1].date,dates:missed.map(m=>m.date)};
       const todayNoon=parseDay(today),tol=scheduleTolerance(setting);
       let next=null;
       for(let k=0;k<=400&&!next;k++){
@@ -125,7 +125,7 @@
       if(next===today){
         let early=false;
         for(let k=1;k<=tol&&!early;k++)early=days.includes(addKeyDays(today,-k));
-        if(!early)return {status:'DUE_TODAY',date:today};
+        if(!early)return {status:'DUE_TODAY',date:today,dates:[today]};
         for(let k=1;k<=400;k++){const day=addDays(todayNoon,k);if(scheduledOn(setting,day,anchor)){next=dayKey(day);break}}
       }
       return {status:'ON_TRACK',next};
@@ -133,7 +133,7 @@
     const cycle=DAILY_MEDICATIONS.has(medication)?1:7;
     const last=days[days.length-1],since=dayNumber(today)-dayNumber(last);
     if(since<cycle)return {status:'ON_TRACK',next:addKeyDays(last,cycle)};
-    return {status:since===cycle?'DUE_TODAY':'OVERDUE',date:addKeyDays(last,cycle)};
+    return {status:since===cycle?'DUE_TODAY':'OVERDUE',date:addKeyDays(last,cycle),dates:[addKeyDays(last,cycle)]};
   };
   /** Late-dose alert, delivered like the water reminder (toast + system notification when allowed): once a day,
    * from the reminder time on, while a scheduled dose has no registration (the shield is already at 0%).
@@ -265,7 +265,7 @@
       for(const old of expired)delete prefs.sent[old];
       const possible=[
         !achieved&&waterDue?{id:waterDue,title:'Escudo Fit • Água',body:'Hora de conferir sua hidratação de hoje.'}:null,
-        !hasAppliedToday&&applicationDue?{id:applicationDue,title:'Escudo Fit • Aplicação',body:'Hoje é o dia da sua aplicação. Registre no Escudo Fit quando aplicar.'}:null,
+        !hasAppliedToday&&applicationDue&&!(prefs.missedDismissed||{})[dayKey(now)]?{id:applicationDue,title:'Escudo Fit • Aplicação',body:'Hoje é o dia da sua aplicação. Registre no Escudo Fit quando aplicar.'}:null,
         overdueAlert(prefs.application,ctx.applications,now,{dismissed:prefs.missedDismissed||{}}),
       ].filter(Boolean);
       for(const message of possible){
@@ -280,7 +280,7 @@
       const ctx=getContext();if(!ctx.authenticated||!ctx.userId)return [];
       const prefs=load(ctx.userId);
       if(!prefs.application.anchor)return [];
-      return missedApplications(prefs.application,ctx.applications,now,{dismissed:prefs.missedDismissed||{}});
+      return missedApplications(prefs.application,ctx.applications,now,{dismissed:prefs.missedDismissed||{},strict:true});
     }
     function dismissMissed(date){
       const ctx=getContext();if(!ctx.authenticated||!ctx.userId||!parseDay(date))return;
@@ -290,9 +290,17 @@
     function cycleStatus(now=new Date()){
       const ctx=getContext();if(!ctx.authenticated||!ctx.userId)return {status:'NONE'};
       const prefs=load(ctx.userId);
-      return applicationCycle(prefs.application,ctx.medication,ctx.applications,now,{dismissed:prefs.missedDismissed||{}});
+      // "Não vou registrar" silences the reminders but never raises the shield: the dose is still unregistered.
+      return applicationCycle(prefs.application,ctx.medication,ctx.applications,now);
     }
-    return {refresh,tick,missed,dismissMissed,cycleStatus};
+    /** What the in-app reminder card shows: the unregistered dates the person has not dismissed yet. */
+    function doseReminder(now=new Date()){
+      const cycle=cycleStatus(now);
+      if(cycle.status!=='DUE_TODAY'&&cycle.status!=='OVERDUE')return {status:cycle.status,pending:[]};
+      const ctx=getContext();const dismissed=load(ctx.userId).missedDismissed||{};
+      return {status:cycle.status,pending:(cycle.dates||[]).filter(date=>!dismissed[date])};
+    }
+    return {refresh,tick,missed,dismissMissed,cycleStatus,doseReminder};
   }
   root.EscudoFitWebReminders={mount,dueHydration,dueApplication,missedApplications,applicationCycle,overdueAlert};
   if(typeof module!=='undefined'&&module.exports)module.exports={dueHydration,dueApplication,missedApplications,applicationCycle,overdueAlert};
