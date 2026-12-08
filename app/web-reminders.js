@@ -300,7 +300,13 @@
       const ctx=getContext();const dismissed=load(ctx.userId).missedDismissed||{};
       return {status:cycle.status,pending:(cycle.dates||[]).filter(date=>!dismissed[date])};
     }
-    return {refresh,tick,missed,dismissMissed,cycleStatus,doseReminder};
+    /** Which reminders the person turned on in this browser (for the first-steps guide). */
+    function remindersEnabled(){
+      const ctx=getContext();if(!ctx.authenticated||!ctx.userId)return {hydration:false,application:false};
+      const prefs=load(ctx.userId);
+      return {hydration:!!prefs.hydration?.enabled,application:!!prefs.application?.enabled};
+    }
+    return {refresh,tick,missed,dismissMissed,cycleStatus,doseReminder,remindersEnabled};
   }
   root.EscudoFitWebReminders={mount,dueHydration,dueApplication,missedApplications,applicationCycle,overdueAlert};
   if(typeof module!=='undefined'&&module.exports)module.exports={dueHydration,dueApplication,missedApplications,applicationCycle,overdueAlert};

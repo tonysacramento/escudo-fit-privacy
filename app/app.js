@@ -1602,7 +1602,7 @@ const GUIDE_STEPS=[
    tip:'Confira seu nome e toque em SALVAR PERFIL. O peso você registra na tela Peso.',
    done:()=>!!state.profile?.onboardedAt||!!String(state.profile?.name||'').trim()},
   {id:'applications',view:'applications',title:'Aplicação',hint:'Registre a aplicação e ligue o lembrete.',
-   tip:'Toque no mapa no local usado e confirme a aplicação. Para receber lembretes, salve o cronograma em Perfil, na parte de lembretes.',
+   tip:'Toque no mapa no local usado e confirme a aplicação. O lembrete da aplicação fica mais abaixo, nesta mesma tela.',
    done:()=>Array.isArray(state.applications)&&state.applications.length>0},
   {id:'weight',view:'weight',title:'Peso',hint:'Registre seu peso e acompanhe a evolução.',
    tip:'Digite seu peso e toque em SALVAR NOVO PESO. Errou um peso? Toque na barra do gráfico ou no registro do histórico para corrigir.',
@@ -1613,6 +1613,9 @@ const GUIDE_STEPS=[
   {id:'water',view:'water',title:'Água',hint:'Some a água que você bebe ao longo do dia.',
    tip:'Toque nos botões para somar o que você bebeu. A meta de água vem do seu peso e o escudo conclui quando você chega nela.',
    done:()=>Number(state.water)>0||(Array.isArray(state.waterHistory)&&state.waterHistory.some(day=>Number(day?.consumedMl)>0))},
+  {id:'reminders',view:'profile',title:'Lembretes',hint:'Ligue os lembretes de água e de aplicação.',
+   tip:'Aqui no Perfil, ligue o lembrete de água e toque em SALVAR. O lembrete da aplicação fica na tela Aplicação. Permita as notificações do site quando o aparelho pedir. No iPhone, o site precisa estar instalado na tela inicial.',
+   done:()=>{const r=webReminderUI?.remindersEnabled?.();return !!(r&&(r.hydration||r.application))}},
 ];
 const guideKey=()=>'escudofit_guide_v1_'+(auth?.user?.id||'guest');
 function guideStored(){try{return JSON.parse(localStorage.getItem(guideKey())||'{}')||{}}catch{return {}}}
@@ -1628,7 +1631,7 @@ function renderGuide(){
   const activeView=document.querySelector('.app-view.active')?.dataset.view;
   // Banner of the screen being guided
   document.querySelectorAll('.guide-banner').forEach(banner=>{
-    const index=GUIDE_STEPS.findIndex(step=>step.view===banner.dataset.guideFor);
+    const index=GUIDE_STEPS.findIndex(step=>step.id===banner.dataset.guideFor);
     const step=GUIDE_STEPS[index];
     const show=!hidden&&!!step&&activeView===step.view;
     banner.classList.toggle('hidden',!show);
@@ -1646,7 +1649,7 @@ function renderGuide(){
   if($('guideBarFill'))$('guideBarFill').style.width=Math.round(done/total*100)+'%';
   if($('guideSteps'))$('guideSteps').innerHTML=GUIDE_STEPS.map((step,index)=>{
     const finished=step.done();
-    return '<button type="button" class="guide-step'+(finished?' done':'')+'" data-guide-go="'+step.view+'" aria-label="'+escapeText(step.title)+(finished?' (concluído)':'')+'">'+
+    return '<button type="button" class="guide-step'+(finished?' done':'')+'" data-guide-go="'+step.view+'" data-guide-step="'+step.id+'" aria-label="'+escapeText(step.title)+(finished?' (concluído)':'')+'">'+
       '<span class="guide-mark" aria-hidden="true">'+(finished?'✓':index+1)+'</span>'+
       '<span><strong>'+escapeText(step.title)+'</strong><small>'+escapeText(step.hint)+'</small></span>'+
       '<span class="guide-go" aria-hidden="true">'+(finished?'':'›')+'</span></button>';
@@ -1655,7 +1658,10 @@ function renderGuide(){
 }
 $('guideSteps')?.addEventListener('click',event=>{
   const button=event.target.closest?.('[data-guide-go]');
-  if(button)activateView(button.dataset.guideGo);
+  if(!button)return;
+  activateView(button.dataset.guideGo);
+  // The reminders sit lower in the profile: bring their instruction into view.
+  if(button.dataset.guideStep==='reminders')setTimeout(()=>document.querySelector('.guide-banner[data-guide-for="reminders"]')?.scrollIntoView?.({behavior:'smooth',block:'start'}),400);
 });
 $('guideHide')?.addEventListener('click',()=>{saveGuideStored({hidden:true});renderGuide()});
 $('guideReopen')?.addEventListener('click',()=>{saveGuideStored({hidden:false});renderGuide();activateView('home');toast('Guia de primeiros passos reaberto')});
@@ -1977,6 +1983,7 @@ $('missedApplicationConfirm')?.addEventListener('click',async()=>{
 });
 // A newly saved schedule may reveal or clear missed dates.
 $('webApplicationSave')?.addEventListener('click',()=>setTimeout(()=>{missedFormOpen=false;renderMissedApplication();},0));
+for(const saveId of ['webHydrationSave','webApplicationSave'])$(saveId)?.addEventListener('click',()=>setTimeout(()=>{try{renderGuide()}catch{}},400));
 
 document.querySelectorAll('[data-application-site]').forEach(btn=>{
   btn.setAttribute('aria-pressed','false');

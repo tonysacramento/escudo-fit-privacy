@@ -12,7 +12,7 @@ const pause=(ms=120)=>new Promise(resolve=>setTimeout(resolve,ms));
 const DAY=86400000;
 const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
-async function boot({history={},hidden=false}={}){
+async function boot({history={},hidden=false,reminders=false}={}){
   const dom=new JSDOM(html,{url:'https://escudofit.example/app/',runScripts:'outside-only',pretendToBeVisual:true});
   const {window}=dom;
   window.scrollTo=()=>{};
@@ -22,6 +22,7 @@ async function boot({history={},hidden=false}={}){
     access_token:'test-access',refresh_token:'test-refresh',entitlement:{mode:'PREMIUM'}
   }));
   if(hidden)window.localStorage.setItem('escudofit_guide_v1_qa-user',JSON.stringify({hidden:true}));
+  if(reminders)window.localStorage.setItem('escudofit_web_reminder_prefs_v1_qa-user',JSON.stringify({hydration:{enabled:true,intervalHours:2,start:'07:00',end:'22:00'},application:{enabled:false,frequency:'WEEKLY',weekday:1,intervalDays:7,anchor:'',time:'09:00'},sent:{},missedDismissed:{}}));
   window.fetch=async(url)=>{
     const path=String(url).replace(/^https?:\/\/[^/]+/,'');
     let data={};
@@ -43,18 +44,19 @@ async function boot({history={},hidden=false}={}){
   return {window,get,view};
 }
 
-test('new account: the guide lists the 5 steps in order and each step opens its screen with an instruction',async()=>{
+test('new account: the guide lists the 6 steps in order and each step opens its screen with an instruction',async()=>{
   const {window,get,view}=await boot();
   try{
     assert.ok(!get('guideCard').classList.contains('hidden'));
-    assert.match(get('guideProgress').textContent,/0 de 5 passos concluídos/);
+    assert.match(get('guideProgress').textContent,/0 de 6 passos concluídos/);
     const steps=[...window.document.querySelectorAll('#guideSteps .guide-step')];
-    assert.deepEqual(steps.map(b=>b.dataset.guideGo),['profile','applications','weight','nutrition','water']);
+    assert.deepEqual(steps.map(b=>b.dataset.guideGo),['profile','applications','weight','nutrition','water','profile']);
+    assert.deepEqual(steps.map(b=>b.dataset.guideStep),['profile','applications','weight','nutrition','water','reminders']);
     steps[2].click(); // Peso
     assert.equal(view(),'weight');
     const banner=window.document.querySelector('.guide-banner[data-guide-for="weight"]');
     assert.ok(!banner.classList.contains('hidden'));
-    assert.match(banner.textContent,/Passo 3 de 5 • Peso:.*SALVAR NOVO PESO/);
+    assert.match(banner.textContent,/Passo 3 de 6 • Peso:.*SALVAR NOVO PESO/);
     // other screens do not show this banner
     assert.ok(window.document.querySelector('.guide-banner[data-guide-for="water"]').classList.contains('hidden'));
     banner.querySelector('[data-guide-home]').click();
@@ -65,10 +67,10 @@ test('new account: the guide lists the 5 steps in order and each step opens its 
 test('each guided screen has its own instruction text',async()=>{
   const {window,get}=await boot();
   try{
-    const expected={profile:/Passo 1 de 5 • Cadastro:.*SALVAR PERFIL/,applications:/Passo 2 de 5 • Aplicação:.*mapa/,
-      weight:/Passo 3 de 5 • Peso:/,nutrition:/Passo 4 de 5 • Nutrição:.*REGISTRAR REFEIÇÃO/,water:/Passo 5 de 5 • Água:.*meta de água/};
+    const expected={profile:/Passo 1 de 6 • Cadastro:.*SALVAR PERFIL/,applications:/Passo 2 de 6 • Aplicação:.*mapa/,
+      weight:/Passo 3 de 6 • Peso:/,nutrition:/Passo 4 de 6 • Nutrição:.*REGISTRAR REFEIÇÃO/,water:/Passo 5 de 6 • Água:.*meta de água/,reminders:/Passo 6 de 6 • Lembretes:.*notificações.*tela inicial/};
     for(const [name,pattern] of Object.entries(expected)){
-      window.activateView(name);
+      window.activateView(name==='reminders'?'profile':name);
       const banner=window.document.querySelector('.guide-banner[data-guide-for="'+name+'"]');
       assert.ok(!banner.classList.contains('hidden'),name);
       assert.match(banner.textContent,pattern,name);
@@ -80,15 +82,15 @@ test('each guided screen has its own instruction text',async()=>{
 test('steps check themselves when the person does the action',async()=>{
   const {window,get}=await boot();
   try{
-    assert.match(get('guideProgress').textContent,/0 de 5/);
+    assert.match(get('guideProgress').textContent,/0 de 6/);
     window.activateView('weight');
     get('weightInput').value='88.4';
     get('addWeight').click();
     await pause();
     window.activateView('home');
-    assert.match(get('guideProgress').textContent,/1 de 5/);
+    assert.match(get('guideProgress').textContent,/1 de 6/);
     assert.ok(window.document.querySelector('#guideSteps [data-guide-go="weight"]').classList.contains('done'));
-    assert.equal(get('guideBarFill').style.width,'20%');
+    assert.equal(get('guideBarFill').style.width,'17%');
   }finally{await pause(150);window.close()}
 });
 
@@ -100,10 +102,10 @@ test('an account that already did everything sees "Tudo pronto" once and can clo
     water:[{date:day,consumedMl:500,updatedAtMs:Date.now()}],
     nutrition:[{date:day,updatedAtMs:Date.now(),meals:[{id:'m1',mealType:'LUNCH',proteinG:20,timestampMs:Date.now()}]}],
   };
-  const {window,get}=await boot({history});
+  const {window,get}=await boot({history,reminders:true});
   try{
     // the profile step is done once a name is saved (or after the first-run onboarding)
-    assert.match(get('guideProgress').textContent,/4 de 5/);
+    assert.match(get('guideProgress').textContent,/5 de 6/);
     window.activateView('profile');
     get('profileName').value='Maria';
     get('saveProfile').click();
@@ -138,19 +140,19 @@ test('everyone sees the guide; dismissing it ends it for good, and the profile b
   const fresh=await boot();
   try{
     assert.ok(!fresh.get('guideCard').classList.contains('hidden'));
-    assert.match(fresh.get('guideProgress').textContent,/0 de 5/);
+    assert.match(fresh.get('guideProgress').textContent,/0 de 6/);
     fresh.window.activateView('weight');
     fresh.get('weightInput').value='88';
     fresh.get('addWeight').click();
     await pause();
     fresh.window.activateView('home');
-    assert.match(fresh.get('guideProgress').textContent,/1 de 5/);
+    assert.match(fresh.get('guideProgress').textContent,/1 de 6/);
     assert.ok(!fresh.get('guideCard').classList.contains('hidden'),'keeps guiding after the first step');
   }finally{await pause(150);fresh.window.close()}
   const used=await boot({history:{weights:[{id:'w1',weightKg:90,timestampMs:Date.now()-DAY,origin:'PROFILE'}]}});
   try{
     assert.ok(!used.get('guideCard').classList.contains('hidden'),'accounts already using the app see it too');
-    assert.match(used.get('guideProgress').textContent,/1 de 5/);
+    assert.match(used.get('guideProgress').textContent,/1 de 6/);
     // Dismissed on the first opening: it never comes back by itself.
     used.get('guideHide').click();
     assert.ok(used.get('guideCard').classList.contains('hidden'));
@@ -160,4 +162,22 @@ test('everyone sees the guide; dismissing it ends it for good, and the profile b
   try{
     assert.ok(again.get('guideCard').classList.contains('hidden'),'a later opening does not show it again');
   }finally{await pause(150);again.window.close()}
+});
+
+test('reminders step checks itself when a reminder is turned on and saved in the profile',async()=>{
+  const {window,get}=await boot();
+  try{
+    assert.ok(!window.document.querySelector('#guideSteps [data-guide-go="profile"].done'));
+    window.activateView('profile');
+    const banner=window.document.querySelector('.guide-banner[data-guide-for="reminders"]');
+    assert.ok(!banner.classList.contains('hidden'));
+    get('webHydrationEnabled').checked=true;
+    get('webHydrationSave').click();
+    await pause(700);
+    assert.ok(banner.classList.contains('done'),'banner turns into "Passo concluído"');
+    window.activateView('home');
+    const steps=[...window.document.querySelectorAll('#guideSteps .guide-step')];
+    assert.ok(steps[5].classList.contains('done'));
+    assert.match(get('guideProgress').textContent,/1 de 6/);
+  }finally{await pause(150);window.close()}
 });
