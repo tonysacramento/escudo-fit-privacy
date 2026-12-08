@@ -678,6 +678,15 @@ function renderApp(){
       }
     }
   }
+  // Trial-ending notice (last 3 days): banner on every opening; "Agora não" hides it for today, except on the last day.
+  {
+    const card=$('trialEndingCard');
+    if(card){
+      const notice=webReminderUI?.trialNotice?.();
+      card.classList.toggle('hidden',!notice);
+      if(notice)setText('trialEndingText',notice.text);
+    }
+  }
   if($('medicationDashboardCard'))$('medicationDashboardCard').classList.toggle('hidden',!medicationVisible);
   if($('navMedication'))$('navMedication').classList.toggle('hidden',!medicationVisible);
   // Like the Android app: after an application the shield stays protected for the whole cycle ("em dia");
@@ -2026,6 +2035,7 @@ function openMissedForm(){
   renderMissedApplication();
 }
 $('missedApplicationYes')?.addEventListener('click',openMissedForm);
+$('trialEndingLater')?.addEventListener('click',()=>{webReminderUI?.dismissTrialNotice?.();renderApp()});
 $('doseReminderRegister')?.addEventListener('click',()=>activateView('applications'));
 $('doseReminderSkip')?.addEventListener('click',()=>{
   const info=webReminderUI?.doseReminder?.()||{pending:[]};
@@ -2562,7 +2572,8 @@ const webReminderUI=window.EscudoFitWebReminders?.mount({
     water:Number(state.water)||0,
     waterGoal:Number(state.waterGoal)||0,
     applications:state.applications,
-    medication:state.treatment?.medication||''
+    medication:state.treatment?.medication||'',
+    entitlement:auth?.entitlement||null
   }),
   onToast:toast,
 });

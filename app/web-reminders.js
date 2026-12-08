@@ -153,6 +153,23 @@
         :missed.length+' aplicações previstas ainda não foram registradas. Confirme no Escudo Fit.'
     };
   };
+  /** Trial-ending notice: for people on a trial (or temporary VIP) whose server expiry is within `windowDays`
+   * calendar days. Never changes access; it only points to the plans. Paid and lifetime plans get nothing. */
+  const TRIAL_MODES=['TRIAL_14D','TRIAL_30D','VIP_TEMPORARY'];
+  const trialEnding=(entitlement,now=new Date(),windowDays=3)=>{
+    const mode=String(entitlement?.mode||'').toUpperCase();
+    if(!TRIAL_MODES.includes(mode)||entitlement?.isActive===false)return null;
+    const raw=typeof entitlement?.expiresAt==='string'?entitlement.expiresAt.trim():'';
+    const expires=raw?Date.parse(raw):NaN;
+    if(!Number.isFinite(expires)||expires<=now.getTime())return null;
+    const end=new Date(expires);
+    const daysLeft=Math.round((new Date(end.getFullYear(),end.getMonth(),end.getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+    if(daysLeft<0||daysLeft>windowDays)return null;
+    const date=String(end.getDate()).padStart(2,'0')+'/'+String(end.getMonth()+1).padStart(2,'0');
+    const when=daysLeft===0?'termina hoje':daysLeft===1?'termina amanhã':'termina em '+daysLeft+' dias';
+    return {daysLeft,date,text:'Seu teste grátis '+when+' ('+date+'). Para continuar usando o Escudo Fit, escolha um plano Premium. Seu histórico fica preservado.',
+      id:dayKey(now)+':trial-ending'};
+  };
   function mount({getContext,onToast}){
     const get=id=>document.getElementById(id);
     let displayedAccount=null;
@@ -166,7 +183,8 @@
           hydration:{...seed.hydration,...(stored.hydration||{})},
           application:{...seed.application,...(stored.application||{})},
           sent:stored.sent&&typeof stored.sent==='object'?stored.sent:{},
-          missedDismissed:stored.missedDismissed&&typeof stored.missedDismissed==='object'?stored.missedDismissed:{}
+          missedDismissed:stored.missedDismissed&&typeof stored.missedDismissed==='object'?stored.missedDismissed:{},
+          trialNoticeDismissed:typeof stored.trialNoticeDismissed==='string'?stored.trialNoticeDismissed:''
         };
       }catch{return defaults()}
     }
@@ -267,6 +285,7 @@
         !achieved&&waterDue?{id:waterDue,title:'Escudo Fit • Água',body:'Hora de conferir sua hidratação de hoje.'}:null,
         !hasAppliedToday&&applicationDue&&!(prefs.missedDismissed||{})[dayKey(now)]?{id:applicationDue,title:'Escudo Fit • Aplicação',body:'Hoje é o dia da sua aplicação. Registre no Escudo Fit quando aplicar.'}:null,
         overdueAlert(prefs.application,ctx.applications,now,{dismissed:prefs.missedDismissed||{}}),
+        (()=>{const t=trialEnding(ctx.entitlement,now);return t?{id:t.id,title:'Escudo Fit • Teste grátis',body:t.text}:null})(),
       ].filter(Boolean);
       for(const message of possible){
         if(prefs.sent[message.id])continue;
@@ -306,8 +325,20 @@
       const prefs=load(ctx.userId);
       return {hydration:!!prefs.hydration?.enabled,application:!!prefs.application?.enabled};
     }
-    return {refresh,tick,missed,dismissMissed,cycleStatus,doseReminder,remindersEnabled};
+    /** Banner state for the home screen; `dismissTrialNotice` hides it for today (never on the last day). */
+    function trialNotice(now=new Date()){
+      const ctx=getContext();if(!ctx.authenticated||!ctx.userId)return null;
+      const t=trialEnding(ctx.entitlement,now);if(!t)return null;
+      const dismissedDay=load(ctx.userId).trialNoticeDismissed;
+      if(t.daysLeft>0&&dismissedDay===dayKey(now))return null;
+      return t;
+    }
+    function dismissTrialNotice(now=new Date()){
+      const ctx=getContext();if(!ctx.authenticated||!ctx.userId)return;
+      const prefs=load(ctx.userId);prefs.trialNoticeDismissed=dayKey(now);save(ctx.userId,prefs);
+    }
+    return {refresh,tick,trialNotice,dismissTrialNotice,missed,dismissMissed,cycleStatus,doseReminder,remindersEnabled};
   }
-  root.EscudoFitWebReminders={mount,dueHydration,dueApplication,missedApplications,applicationCycle,overdueAlert};
-  if(typeof module!=='undefined'&&module.exports)module.exports={dueHydration,dueApplication,missedApplications,applicationCycle,overdueAlert};
+  root.EscudoFitWebReminders={mount,trialEnding,dueHydration,dueApplication,missedApplications,applicationCycle,overdueAlert};
+  if(typeof module!=='undefined'&&module.exports)module.exports={trialEnding,dueHydration,dueApplication,missedApplications,applicationCycle,overdueAlert};
 })(typeof window!=='undefined'?window:globalThis);

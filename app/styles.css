@@ -442,6 +442,7 @@ body.is-app input{
   letter-spacing:.02em;
   cursor:pointer;
 }
+a.quick-access-button{display:grid;place-items:center;text-decoration:none;box-sizing:border-box}
 .quick-access-button.gold{
   border-color:var(--app-gold);
   color:var(--app-gold);
