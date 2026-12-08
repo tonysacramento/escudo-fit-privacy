@@ -1622,17 +1622,9 @@ function renderGuide(){
   const ready=accountUiReady&&guideDataReady&&webAccessAllowed();
   const total=GUIDE_STEPS.length;
   const done=GUIDE_STEPS.filter(step=>step.done()).length;
-  // Who sees it: a first access, or an account stuck with no step done. Once shown it stays until the person
-  // finishes or hides it, so it keeps guiding after the first step. Accounts already using the app never get it
-  // unless they reopen it from the profile.
-  let hidden=true;
-  if(ready){
-    const stored=guideStored();
-    if(!stored.hidden){
-      if(stored.shown)hidden=false;
-      else if(done===0){saveGuideStored({shown:true});hidden=false}
-    }
-  }
+  // Everyone sees it (first access, accounts stuck with no step, accounts already using the app) until the
+  // person hides it: dismissing it on the first opening ends it for good. Reopen from the profile.
+  const hidden=!ready||!!guideStored().hidden;
   const activeView=document.querySelector('.app-view.active')?.dataset.view;
   // Banner of the screen being guided
   document.querySelectorAll('.guide-banner').forEach(banner=>{
@@ -1666,7 +1658,7 @@ $('guideSteps')?.addEventListener('click',event=>{
   if(button)activateView(button.dataset.guideGo);
 });
 $('guideHide')?.addEventListener('click',()=>{saveGuideStored({hidden:true});renderGuide()});
-$('guideReopen')?.addEventListener('click',()=>{saveGuideStored({hidden:false,shown:true});renderGuide();activateView('home');toast('Guia de primeiros passos reaberto')});
+$('guideReopen')?.addEventListener('click',()=>{saveGuideStored({hidden:false});renderGuide();activateView('home');toast('Guia de primeiros passos reaberto')});
 document.querySelectorAll('[data-guide-home]').forEach(button=>button.addEventListener('click',()=>activateView('home')));
 
 // Correcting saved records (parity with the Android app): any weight, and the measurements of any date, can be fixed.
