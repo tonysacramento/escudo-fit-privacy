@@ -1,4 +1,4 @@
-const CACHE='escudo-fit-web-v62-wellbeing-alerts-1';
+const CACHE='escudo-fit-web-v62-wellbeing-tips-on-1';
 const ASSETS=[
   './',
   './index.html',
@@ -8,8 +8,8 @@ const ASSETS=[
   './web-reminders.js?v=web-v43-sync-recovery-27',
   './monthly-summary.js?v=web-v43-sync-recovery-4',
   './hevy-link.js?v=web-hevy-4',
-  './wellbeing-content.js?v=web-wellbeing-2',
-  './app.js?v=web-v43-sync-recovery-76',
+  './wellbeing-content.js?v=web-wellbeing-3',
+  './app.js?v=web-v43-sync-recovery-77',
   './body-map.js?v=web-v43-sync-recovery-20',
   './android-icon.svg',
   './icon-approved-v43.png',
