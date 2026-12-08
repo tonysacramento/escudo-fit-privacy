@@ -386,12 +386,41 @@ function setText(id,value){
   const el=$(id);if(el)el.textContent=value;
 }
 
-function activateView(target){
+// System "back" (Android button/gesture) behaves like the Android app: from an inner screen it returns to the
+// home (Escudo); from the home it leaves. One history entry above the home is enough: [home] or [home, screen].
+let suppressNextPop=false;
+function syncNavigationHistory(target,fromPop){
+  if(fromPop||typeof window.history?.pushState!=='function')return;
+  try{
+    const stateView=window.history.state?.view;
+    if(target==='home'){
+      if(stateView&&stateView!=='home'){suppressNextPop=true;window.history.back()}
+    }else if(stateView==='home'||!stateView){
+      window.history.pushState({view:target},'');
+    }else{
+      window.history.replaceState({view:target},'');
+    }
+  }catch{ /* history is a convenience, never a requirement */ }
+}
+try{window.history?.replaceState?.({view:'home'},'')}catch{}
+window.addEventListener('popstate',event=>{
+  if(suppressNextPop){suppressNextPop=false;return}
+  if(!document.body.classList.contains('is-app'))return;
+  const target=event.state?.view||'home';
+  const current=document.querySelector('.app-view.active')?.dataset.view;
+  if(target!==current)activateView(target,{fromPop:true});
+});
+function activateView(target,{fromPop=false}={}){
   if(!ensureWebAccess())return;
   const currentView=document.querySelector('.app-view.active')?.dataset.view;
   if(currentView&&currentView!==target&&!leaveBypass){
     const pending=pendingEdits(currentView);
-    if(pending.length){askLeave(pending,currentView,()=>{leaveBypass=true;try{activateView(target)}finally{leaveBypass=false}});return}
+    if(pending.length){
+      // The browser already consumed the history entry: put it back so the person stays on this screen.
+      if(fromPop){try{window.history.pushState({view:currentView},'')}catch{}}
+      askLeave(pending,currentView,()=>{leaveBypass=true;try{activateView(target)}finally{leaveBypass=false}});
+      return;
+    }
   }
   const experience=experienceForEntitlement(auth?.entitlement?.mode||'FREE');
   const requested=document.querySelector('.app-view[data-view="'+target+'"]');
@@ -399,6 +428,7 @@ function activateView(target){
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.target===target));
   document.querySelectorAll('.app-view').forEach(v=>v.classList.toggle('active',v.dataset.view===target));
   window.scrollTo({top:0,behavior:'smooth'});
+  syncNavigationHistory(target,fromPop);
   if(target==='profile'){try{void hevyLoad()}catch{}}
 }
 
