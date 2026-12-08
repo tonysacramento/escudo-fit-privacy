@@ -1098,3 +1098,18 @@ button.guide-step:hover,button.guide-step:focus-visible{border-color:var(--app-c
 .guide-banner.hidden{display:none}
 .guide-banner p{margin:0;font-size:.92rem;line-height:1.45}
 .guide-banner.done{border-color:#2e8f5b;background:rgba(46,143,91,.12)}
+
+/* Wellbeing */
+.wellbeing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+button.wellbeing-option{appearance:none;display:grid;gap:4px;place-items:center;padding:12px 6px;border:1px solid var(--app-border);border-radius:14px;background:#08262B;color:var(--app-text);font:inherit;font-weight:800;font-size:.82rem;cursor:pointer;text-align:center;min-height:74px}
+button.wellbeing-option span{font-size:1.5rem}
+button.wellbeing-option:hover,button.wellbeing-option:focus-visible{border-color:var(--app-cyan)}
+.wellbeing-tip{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--app-border);border-radius:14px;background:rgba(90,242,247,.06)}
+.wellbeing-tip.hidden{display:none}
+.wellbeing-tip p{margin:0;line-height:1.45}
+.wellbeing-tip small{color:var(--app-muted);line-height:1.4}
+.wellbeing-tip a{color:var(--app-cyan)}
+.wellbeing-row{display:grid;gap:2px;padding:10px 0;border-bottom:1px solid rgba(30,94,101,.55)}
+.wellbeing-row b{font-size:.95rem}
+.wellbeing-row small{color:var(--app-muted)}
+.wellbeing-row button{justify-self:start;appearance:none;background:none;border:0;color:var(--app-muted);font:inherit;font-size:.8rem;text-decoration:underline;padding:2px 0;cursor:pointer}

@@ -24,7 +24,7 @@
   <title>Escudo Fit Web</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-approved-v43.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-42">
+  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-43">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -372,6 +372,7 @@
             <button class="quick-access-button green-action" data-view-link="activities"><span>🏃</span>REGISTRAR MOVIMENTO</button>
             <button class="quick-access-button gold" data-view-link="applications"><span>💉</span>AJUSTAR MEDICAÇÃO / DOSE</button>
             <button class="quick-access-button" data-view-link="measurements"><span>📏</span>MEDIDAS CORPORAIS</button>
+            <button class="quick-access-button" data-view-link="wellbeing"><span>🙂</span>COMO VOCÊ ESTÁ (BEM-ESTAR)</button>
           </div>
           <p class="app-medical-note">Metas são orientativas. O Escudo Fit não prescreve, recomenda dose ou determina conduta médica.</p>
         </section>
@@ -695,6 +696,26 @@
           <button class="quick-access-button" data-view-link="profile">VOLTAR AO PERFIL</button>
         </section>
 
+        <section class="app-view" data-view="wellbeing">
+          <div class="app-section-title"><span class="eyebrow">BEM-ESTAR</span><h2>🙂 Como você está?</h2><p>Registre como você se sente agora. Fica salvo neste aparelho.</p></div>
+          <article class="screen-card">
+            <div class="section-title gold"><b>REGISTRAR AGORA</b></div>
+            <div id="wellbeingGrid" class="wellbeing-grid"></div>
+            <label class="app-field">Observação (opcional)<input id="wellbeingNote" type="text" maxlength="120" placeholder="Ex.: depois do almoço"></label>
+          </article>
+          <article id="wellbeingResult" class="screen-card hidden" role="status" aria-live="polite">
+            <div class="section-title cyan"><b id="wellbeingResultTitle"></b></div>
+            <p id="wellbeingMeals" class="muted"></p>
+            <div id="wellbeingTip" class="wellbeing-tip hidden"></div>
+          </article>
+          <article class="screen-card">
+            <div class="section-title cyan"><span>🕘</span><b>HISTÓRICO DE BEM-ESTAR</b></div>
+            <div id="wellbeingHistory" class="history"></div>
+          </article>
+          <p id="wellbeingDisclaimer" class="app-medical-note"></p>
+          <button class="quick-access-button" data-view-link="home">VOLTAR AO ESCUDO</button>
+        </section>
+
         <section class="app-view" data-view="profile">
           <div class="guide-banner hidden" data-guide-for="profile" role="status"><p class="guide-banner-text"></p><button class="quick-access-button guide-banner-back" type="button" data-guide-home>VOLTAR AO GUIA</button></div>
           <div class="app-section-title"><h2>Perfil</h2><p>Seus dados para personalizar o cuidado diário.</p></div>
@@ -865,7 +886,8 @@
   <script src="./web-reminders.js?v=web-v43-sync-recovery-27" defer></script>
   <script src="./monthly-summary.js?v=web-v43-sync-recovery-4" defer></script>
   <script src="./hevy-link.js?v=web-hevy-4" defer></script>
-  <script src="./app.js?v=web-v43-sync-recovery-74" defer></script>
+  <script src="./wellbeing-content.js?v=web-wellbeing-1" defer></script>
+  <script src="./app.js?v=web-v43-sync-recovery-75" defer></script>
 </body>
 </html>
 

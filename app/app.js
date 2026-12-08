@@ -430,6 +430,7 @@ function activateView(target,{fromPop=false}={}){
   document.querySelectorAll('.app-view').forEach(v=>v.classList.toggle('active',v.dataset.view===target));
   window.scrollTo({top:0,behavior:'smooth'});
   syncNavigationHistory(target,fromPop);
+  if(target==='wellbeing'){try{renderWellbeing()}catch(error){if(!(error instanceof ReferenceError))throw error}}
   try{renderGuide()}catch(error){if(!(error instanceof ReferenceError))throw error}
   if(target==='profile'){try{void hevyLoad()}catch{}}
 }
@@ -1677,6 +1678,88 @@ $('guideHide')?.addEventListener('click',()=>{saveGuideStored({hidden:true});ren
 $('guideReopen')?.addEventListener('click',()=>{saveGuideStored({hidden:false});renderGuide();activateView('home');toast('Guia de primeiros passos reaberto')});
 document.querySelectorAll('[data-guide-home]').forEach(button=>button.addEventListener('click',()=>activateView('home')));
 
+// Wellbeing (symptom) screen: records how the person feels, saved on this device only (not synced). The tips come from
+// wellbeing-content.js and stay off until approved; with them off the screen only records and lists.
+const WELLBEING_MEALS_WINDOW_MS=6*3600_000;
+const wellbeingKey=()=>'escudofit_wellbeing_v1_'+(auth?.user?.id||'guest');
+function wellbeingLoad(){try{const list=JSON.parse(localStorage.getItem(wellbeingKey())||'[]');return Array.isArray(list)?list:[]}catch{return []}}
+function wellbeingSave(list){try{localStorage.setItem(wellbeingKey(),JSON.stringify(list.slice(0,200)))}catch{}}
+function wellbeingContent(){return window.EscudoWellbeingContent||null}
+function wellbeingTipsOn(){const c=wellbeingContent();return !!c&&(c.tipsEnabled===true||window.__wellbeingTipsPreview===true)}
+function wellbeingAgo(ms){const min=Math.max(0,Math.round(ms/60000));return min<60?'há '+min+' min':'há '+Math.floor(min/60)+' h'+(min%60?' '+(min%60)+' min':'')}
+// Meals registered in the 6 hours before (a fact of the person's own history, never a cause).
+function wellbeingRecentMeals(now){
+  const out=[];
+  for(const day of Array.isArray(state.nutritionHistory)?state.nutritionHistory:[]){
+    for(const meal of Array.isArray(day?.meals)?day.meals:[]){
+      const at=meal?.at?Date.parse(meal.at):Number(meal?.timestampMs);
+      if(!Number.isFinite(at)||at>now||now-at>WELLBEING_MEALS_WINDOW_MS)continue;
+      const desc=String(meal.description||'').trim();
+      out.push({at,text:(mealLabels[meal.mealType]||'Refeição')+(desc?' ('+desc.slice(0,40)+')':'')+' '+wellbeingAgo(now-at)});
+    }
+  }
+  return out.sort((a,b)=>b.at-a.at).map(m=>m.text);
+}
+function wellbeingSymptom(id){return (wellbeingContent()?.symptoms||[]).find(s=>s.id===id)}
+function wellbeingShowResult(record){
+  const card=$('wellbeingResult');if(!card)return;
+  const symptom=wellbeingSymptom(record.symptom);
+  card.classList.remove('hidden');
+  setText('wellbeingResultTitle',(symptom?symptom.emoji+' '+symptom.label:'Registro')+' registrado');
+  setText('wellbeingMeals',record.symptom==='well'?'':(record.meals.length?'Refeições registradas nas 6 horas antes: '+record.meals.join(', ')+'.':'Nenhuma refeição registrada nas 6 horas antes.'));
+  const tip=$('wellbeingTip');if(!tip)return;
+  const c=wellbeingContent();
+  if(!wellbeingTipsOn()||!symptom||!c){tip.classList.add('hidden');tip.innerHTML='';return}
+  const reviewer=c.reviewer||{};
+  const signed=reviewer.name&&reviewer.crn&&reviewer.reviewedAt;
+  const attribution=signed
+    ?'Conteúdo revisado por '+escapeText(reviewer.name)+', '+escapeText(reviewer.crn)+', em '+escapeText(reviewer.reviewedAt)+'.'
+    :'Baseado em orientações gerais de '+(c.sources||[]).map(s=>'<a href="'+escapeText(s.url)+'" target="_blank" rel="noopener noreferrer">'+escapeText(s.name)+'</a>').join(' e ')+', resumidas e traduzidas pelo Escudo Fit.';
+  tip.innerHTML='<p>'+escapeText(symptom.tip)+'</p>'+
+    (symptom.warning?'<p><b>'+escapeText(symptom.warning)+'</b></p>':'')+
+    (symptom.id==='well'?'':'<small>'+escapeText(c.alert)+'</small>')+
+    '<small>'+attribution+'</small>'+
+    '<small>'+escapeText(c.disclaimer)+'</small>';
+  tip.classList.remove('hidden');
+}
+function renderWellbeing(){
+  const c=wellbeingContent();
+  const grid=$('wellbeingGrid');if(!grid||!c)return;
+  if(!grid.children.length){
+    grid.innerHTML=c.symptoms.map(s=>'<button type="button" class="wellbeing-option" data-wellbeing="'+s.id+'"><span aria-hidden="true">'+s.emoji+'</span>'+escapeText(s.label)+'</button>').join('');
+  }
+  setText('wellbeingDisclaimer',c.disclaimer+' Se o sintoma for forte ou durar, procure atendimento.');
+  const list=wellbeingLoad();
+  const box=$('wellbeingHistory');if(!box)return;
+  box.innerHTML=list.length?list.slice(0,30).map(r=>{
+    const symptom=wellbeingSymptom(r.symptom);
+    const when=new Date(r.at);
+    return '<div class="wellbeing-row"><b>'+(symptom?symptom.emoji+' '+escapeText(symptom.label):'Registro')+'</b>'+
+      '<small>'+when.toLocaleDateString('pt-BR')+' às '+when.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</small>'+
+      (r.note?'<small>'+escapeText(r.note)+'</small>':'')+
+      (r.symptom!=='well'&&r.meals?.length?'<small>Refeições nas 6 horas antes: '+escapeText(r.meals.join(', '))+'</small>':'')+
+      '<button type="button" data-wellbeing-remove="'+escapeText(r.id)+'">Remover</button></div>';
+  }).join(''):'<small class="muted">Nenhum registro de bem-estar ainda.</small>';
+}
+function wellbeingRegister(id){
+  if(!wellbeingSymptom(id))return;
+  const now=Date.now();
+  const record={id:crypto.randomUUID?crypto.randomUUID():'wb-'+now,symptom:id,at:now,
+    note:String($('wellbeingNote')?.value||'').trim().slice(0,120),meals:id==='well'?[]:wellbeingRecentMeals(now)};
+  wellbeingSave([record,...wellbeingLoad()]);
+  if($('wellbeingNote'))$('wellbeingNote').value='';
+  renderWellbeing();
+  wellbeingShowResult(record);
+  $('wellbeingResult')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
+}
+$('wellbeingGrid')?.addEventListener('click',event=>{const b=event.target.closest?.('[data-wellbeing]');if(b)wellbeingRegister(b.dataset.wellbeing)});
+$('wellbeingHistory')?.addEventListener('click',event=>{
+  const b=event.target.closest?.('[data-wellbeing-remove]');if(!b)return;
+  if(!confirm('Remover este registro de bem-estar?'))return;
+  wellbeingSave(wellbeingLoad().filter(r=>r.id!==b.dataset.wellbeingRemove));
+  renderWellbeing();
+});
+
 // Correcting saved records (parity with the Android app): any weight, and the measurements of any date, can be fixed.
 function measureBaseline(){
   if(measureEditDate)return (Array.isArray(state.measurementHistory)?state.measurementHistory:[]).find(item=>item.date===measureEditDate)||{};
@@ -1761,6 +1844,7 @@ function pendingEdits(view){
     if(changed)names.push(measureEditDate?'correção das medidas':'medidas');
   }
   if(view==='activities'&&filled('activityDuration'))names.push('atividade');
+  if(view==='wellbeing'&&filled('wellbeingNote'))names.push('observação de bem-estar');
   if(view==='nutrition'&&(filled('nutritionMealProtein')||filled('nutritionMealDescription')))names.push('refeição');
   return names;
 }
@@ -1768,6 +1852,7 @@ function discardEdits(view){
   if(view==='weight'){if($('weightInput'))$('weightInput').value='';closeWeightEditor()}
   if(view==='measurements'){measureEditDate='';showMeasureEditState()}
   if(view==='activities'&&$('activityDuration'))$('activityDuration').value='';
+  if(view==='wellbeing'&&$('wellbeingNote'))$('wellbeingNote').value='';
   if(view==='nutrition'){if($('nutritionMealProtein'))$('nutritionMealProtein').value='';if($('nutritionMealDescription'))$('nutritionMealDescription').value=''}
 }
 function askLeave(names,view,proceed){
