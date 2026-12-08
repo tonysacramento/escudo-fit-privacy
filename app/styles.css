@@ -1080,3 +1080,21 @@ button.history-row.editable:focus-visible,button.history-row.editable:hover{back
 #leaveGuard{position:fixed;inset:0;z-index:1100}
 #leaveGuard .web-access-panel{gap:12px}
 .dose-reminder-card{border-color:var(--app-gold)}
+
+/* First-steps guide */
+.guide-card{border-color:var(--app-gold)}
+.guide-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 12px}
+.guide-bar>span{display:block;height:100%;width:0;border-radius:99px;background:var(--app-gold);transition:width .3s}
+.guide-steps{display:grid;gap:8px;margin-bottom:10px}
+button.guide-step{appearance:none;display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--app-text);background:#08262B;border:1px solid var(--app-border);border-radius:14px;padding:11px 12px;cursor:pointer}
+button.guide-step:hover,button.guide-step:focus-visible{border-color:var(--app-cyan)}
+.guide-step .guide-mark{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--app-gold);font-weight:900;font-size:13px;color:var(--app-gold)}
+.guide-step.done .guide-mark{background:#2e8f5b;border-color:#2e8f5b;color:#fff}
+.guide-step strong{display:block;font-size:.95rem}
+.guide-step small{display:block;color:var(--app-muted);font-size:.8rem;line-height:1.35;margin-top:2px}
+.guide-step.done strong{color:var(--app-muted);text-decoration:line-through}
+.guide-step .guide-go{color:var(--app-cyan);font-weight:800}
+.guide-banner{display:grid;gap:8px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--app-gold);border-radius:16px;background:rgba(223,172,54,.09)}
+.guide-banner.hidden{display:none}
+.guide-banner p{margin:0;font-size:.92rem;line-height:1.45}
+.guide-banner.done{border-color:#2e8f5b;background:rgba(46,143,91,.12)}
