@@ -19,6 +19,7 @@ let accountUiReady=false;
 let weightEditId='',weightEditOriginal=null,measureEditDate='';
 const MEASURE_FIELDS=[['mWaist','waist'],['mChest','chest'],['mHip','hips'],['mArm','arm'],['mThigh','thigh']];
 let leaveBypass=false,leaveProceed=null,leaveView='';
+let guideDataReady=false;
 
 let lastShieldStatus=null,celebrationBaseline=null;
 let state={...defaults,activities:[],applications:[],weights:[],measurements:{},measurementHistory:[],nutritionHistory:[],treatment:null,profile:{name:''}};
@@ -429,6 +430,7 @@ function activateView(target,{fromPop=false}={}){
   document.querySelectorAll('.app-view').forEach(v=>v.classList.toggle('active',v.dataset.view===target));
   window.scrollTo({top:0,behavior:'smooth'});
   syncNavigationHistory(target,fromPop);
+  try{renderGuide()}catch(error){if(!(error instanceof ReferenceError))throw error}
   if(target==='profile'){try{void hevyLoad()}catch{}}
 }
 
@@ -659,6 +661,7 @@ function renderApp(){
       (Array.isArray(day.meals)?day.meals:[]).map(meal=>'<div class="history-row"><span>'+escapeText(mealLabels[meal.mealType]||meal.mealType)+' • '+Number(meal.proteinG).toLocaleString('pt-BR')+' g</span></div>').join('')+'</div>').join('')||
     '<small class="muted">Nenhuma refeição de dias anteriores.</small>';
 
+  try{renderGuide()}catch(error){if(!(error instanceof ReferenceError))throw error}
   const medicationVisible=canInstallFullPwa()||medicationConfigured||state.applications?.length>0;
   // Reminder card on every opening while a dose is unregistered, until it is registered or dismissed for that date.
   {
@@ -1465,7 +1468,7 @@ function initGoogle(){
 
 async function resetGoogleSession(message){
   const logoutRequest=auth?.access_token?apiFetch('/auth/logout',{method:'POST'}).catch(()=>{}):Promise.resolve();
-  saveAuth(null);auth=null;entitlementVerified=false;state={...defaults,activities:[],applications:[],weights:[],measurements:{},measurementHistory:[],nutritionHistory:[],treatment:null,profile:{name:''}};
+  guideDataReady=false;saveAuth(null);auth=null;entitlementVerified=false;state={...defaults,activities:[],applications:[],weights:[],measurements:{},measurementHistory:[],nutritionHistory:[],treatment:null,profile:{name:''}};
   googleReady=false;
   try{window.google?.accounts?.id?.disableAutoSelect()}catch{}
   showMarketing();
@@ -1591,6 +1594,70 @@ $('refreshHistoryButton')?.addEventListener('click',async()=>{
   const synced=await hydrateAccountHistory();
   toast(synced?'Histórico da conta atualizado':'Histórico local preservado; consulta pendente');
 });
+
+// First-steps guide: a checklist on the home plus a short instruction on each screen. A step is done when the
+// person has the data it asks for, so it checks itself. Hidden per account; reopened from the profile.
+const GUIDE_STEPS=[
+  {id:'profile',view:'profile',title:'Cadastro',hint:'Confira seu nome e salve o perfil.',
+   tip:'Confira seu nome e toque em SALVAR PERFIL. O peso você registra na tela Peso.',
+   done:()=>!!state.profile?.onboardedAt||!!String(state.profile?.name||'').trim()},
+  {id:'applications',view:'applications',title:'Aplicação',hint:'Registre a aplicação e ligue o lembrete.',
+   tip:'Toque no mapa no local usado e confirme a aplicação. Para receber lembretes, salve o cronograma em Perfil, na parte de lembretes.',
+   done:()=>Array.isArray(state.applications)&&state.applications.length>0},
+  {id:'weight',view:'weight',title:'Peso',hint:'Registre seu peso e acompanhe a evolução.',
+   tip:'Digite seu peso e toque em SALVAR NOVO PESO. Errou um peso? Toque na barra do gráfico ou no registro do histórico para corrigir.',
+   done:()=>Array.isArray(state.weights)&&state.weights.length>0},
+  {id:'nutrition',view:'nutrition',title:'Nutrição',hint:'Registre sua primeira refeição.',
+   tip:'Escolha o tipo da refeição, informe a proteína e toque em REGISTRAR REFEIÇÃO. São 5 refeições por dia para concluir o escudo.',
+   done:()=>Array.isArray(state.nutritionHistory)&&state.nutritionHistory.some(day=>Array.isArray(day?.meals)&&day.meals.length>0)},
+  {id:'water',view:'water',title:'Água',hint:'Some a água que você bebe ao longo do dia.',
+   tip:'Toque nos botões para somar o que você bebeu. A meta de água vem do seu peso e o escudo conclui quando você chega nela.',
+   done:()=>Number(state.water)>0||(Array.isArray(state.waterHistory)&&state.waterHistory.some(day=>Number(day?.consumedMl)>0))},
+];
+const guideKey=()=>'escudofit_guide_v1_'+(auth?.user?.id||'guest');
+function guideHidden(){try{return JSON.parse(localStorage.getItem(guideKey())||'{}').hidden===true}catch{return false}}
+function setGuideHidden(hidden){try{localStorage.setItem(guideKey(),JSON.stringify({hidden}))}catch{}}
+function renderGuide(){
+  const card=$('guideCard');
+  const ready=accountUiReady&&guideDataReady&&webAccessAllowed();
+  const hidden=!ready||guideHidden();
+  const total=GUIDE_STEPS.length;
+  const done=GUIDE_STEPS.filter(step=>step.done()).length;
+  const activeView=document.querySelector('.app-view.active')?.dataset.view;
+  // Banner of the screen being guided
+  document.querySelectorAll('.guide-banner').forEach(banner=>{
+    const index=GUIDE_STEPS.findIndex(step=>step.view===banner.dataset.guideFor);
+    const step=GUIDE_STEPS[index];
+    const show=!hidden&&!!step&&activeView===step.view;
+    banner.classList.toggle('hidden',!show);
+    if(!show)return;
+    const finished=step.done();
+    banner.classList.toggle('done',finished);
+    banner.querySelector('.guide-banner-text').textContent=(finished?'✓ Passo concluído. ':'')+'Passo '+(index+1)+' de '+total+' • '+step.title+': '+step.tip;
+  });
+  if(!card)return;
+  card.classList.toggle('hidden',hidden);
+  if(hidden)return;
+  const allDone=done===total;
+  setText('guideTitle',allDone?'TUDO PRONTO!':'PRIMEIROS PASSOS');
+  setText('guideProgress',allDone?'Você concluiu os '+total+' passos. Seu Escudo Fit está configurado.':done+' de '+total+' passos concluídos. Toque em um passo para ver onde fazer.');
+  if($('guideBarFill'))$('guideBarFill').style.width=Math.round(done/total*100)+'%';
+  if($('guideSteps'))$('guideSteps').innerHTML=GUIDE_STEPS.map((step,index)=>{
+    const finished=step.done();
+    return '<button type="button" class="guide-step'+(finished?' done':'')+'" data-guide-go="'+step.view+'" aria-label="'+escapeText(step.title)+(finished?' (concluído)':'')+'">'+
+      '<span class="guide-mark" aria-hidden="true">'+(finished?'✓':index+1)+'</span>'+
+      '<span><strong>'+escapeText(step.title)+'</strong><small>'+escapeText(step.hint)+'</small></span>'+
+      '<span class="guide-go" aria-hidden="true">'+(finished?'':'›')+'</span></button>';
+  }).join('');
+  $('guideHide').textContent=allDone?'FECHAR':'OCULTAR GUIA';
+}
+$('guideSteps')?.addEventListener('click',event=>{
+  const button=event.target.closest?.('[data-guide-go]');
+  if(button)activateView(button.dataset.guideGo);
+});
+$('guideHide')?.addEventListener('click',()=>{setGuideHidden(true);renderGuide()});
+$('guideReopen')?.addEventListener('click',()=>{setGuideHidden(false);renderGuide();activateView('home');toast('Guia de primeiros passos reaberto')});
+document.querySelectorAll('[data-guide-home]').forEach(button=>button.addEventListener('click',()=>activateView('home')));
 
 // Correcting saved records (parity with the Android app): any weight, and the measurements of any date, can be fixed.
 function measureBaseline(){
@@ -1725,6 +1792,7 @@ $('addWeight').addEventListener('click',async()=>{
 // user who already has a weight on another device is never asked again.
 function needsOnboarding(){return state.weights.length===0&&!state.profile?.onboardedAt}
 function maybeShowOnboarding(loaded){
+  if(loaded&&!guideDataReady){guideDataReady=true;try{renderGuide()}catch{}}
   const gate=$('onboardingGate');
   if(!gate)return;
   if(!loaded||!accountUiReady||!needsOnboarding()){gate.classList.add('hidden');return}

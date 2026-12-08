@@ -24,7 +24,7 @@
   <title>Escudo Fit Web</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-approved-v43.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-40">
+  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-41">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -271,6 +271,13 @@
             <button id="doseReminderRegister" class="quick-access-button gold" type="button">REGISTRAR AGORA</button>
             <button id="doseReminderSkip" class="quick-access-button" type="button">NÃO VOU REGISTRAR</button>
           </article>
+          <article id="guideCard" class="screen-card guide-card hidden" aria-labelledby="guideTitle">
+            <div class="section-title gold"><span>🧭</span><b id="guideTitle">PRIMEIROS PASSOS</b></div>
+            <p id="guideProgress" class="muted"></p>
+            <div class="guide-bar" aria-hidden="true"><span id="guideBarFill"></span></div>
+            <div id="guideSteps" class="guide-steps"></div>
+            <button id="guideHide" class="quick-access-button" type="button">OCULTAR GUIA</button>
+          </article>
           <article id="androidUpdateNotice" class="screen-card android-update-notice hidden" aria-live="polite">
             <div class="section-title gold"><span>🔄</span><b id="androidUpdateTitle">NOVA VERSÃO DO APP ANDROID</b></div>
             <p id="androidUpdateMessage" class="muted"></p>
@@ -370,6 +377,7 @@
         </section>
 
         <section class="app-view" data-view="water">
+          <div class="guide-banner hidden" data-guide-for="water" role="status"><p class="guide-banner-text"></p><button class="quick-access-button guide-banner-back" type="button" data-guide-home>VOLTAR AO GUIA</button></div>
           <div class="app-section-title">
             <span class="eyebrow">ESCUDO DE ÁGUA</span>
             <h2>💧 Hidratação</h2>
@@ -413,6 +421,7 @@
         </section>
 
         <section class="app-view" data-view="nutrition" data-full-only>
+          <div class="guide-banner hidden" data-guide-for="nutrition" role="status"><p class="guide-banner-text"></p><button class="quick-access-button guide-banner-back" type="button" data-guide-home>VOLTAR AO GUIA</button></div>
           <div class="app-section-title"><h2>🍽️ Nutrição</h2><p>Cinco refeições protegem seu escudo. Proteína é indicador secundário.</p></div>
           <article class="screen-card hero-shield-card compact-hero nutrition-hero">
             <div id="nutritionDetailBadge" class="shield-badge shield-gold shield-large" style="--fill:0%">
@@ -531,6 +540,7 @@
         </section>
 
         <section class="app-view" data-view="applications" data-full-only>
+          <div class="guide-banner hidden" data-guide-for="applications" role="status"><p class="guide-banner-text"></p><button class="quick-access-button guide-banner-back" type="button" data-guide-home>VOLTAR AO GUIA</button></div>
           <div class="app-section-title">
             <span class="eyebrow">ESCUDO DE APLICAÇÕES</span>
             <h2>💉 Aplicações</h2>
@@ -656,6 +666,7 @@
         </section>
 
         <section class="app-view" data-view="weight" data-full-only>
+          <div class="guide-banner hidden" data-guide-for="weight" role="status"><p class="guide-banner-text"></p><button class="quick-access-button guide-banner-back" type="button" data-guide-home>VOLTAR AO GUIA</button></div>
           <div class="app-section-title"><h2>⚖️ Peso</h2><p>Um registro oficial por dia, com histórico preservado.</p></div>
           <article class="screen-card">
             <div class="section-title gold"><b>REGISTRAR NOVO PESO</b></div>
@@ -685,6 +696,7 @@
         </section>
 
         <section class="app-view" data-view="profile">
+          <div class="guide-banner hidden" data-guide-for="profile" role="status"><p class="guide-banner-text"></p><button class="quick-access-button guide-banner-back" type="button" data-guide-home>VOLTAR AO GUIA</button></div>
           <div class="app-section-title"><h2>Perfil</h2><p>Seus dados para personalizar o cuidado diário.</p></div>
           <article class="screen-card">
             <div class="section-title cyan"><b>CONTA E ACESSO</b></div>
@@ -726,6 +738,7 @@
             <div class="section-title cyan"><b>DADOS PESSOAIS</b></div>
             <label class="app-field">Nome<input id="profileName" type="text" maxlength="60" placeholder="Seu nome"></label>
             <button id="saveProfile" class="quick-access-button">SALVAR PERFIL</button>
+            <button id="guideReopen" class="quick-access-button" type="button">VER O GUIA DE PRIMEIROS PASSOS</button>
           </article>
 
           <article class="screen-card profile-measurement-card" data-full-only>
@@ -851,7 +864,7 @@
   <script src="./web-reminders.js?v=web-v43-sync-recovery-26" defer></script>
   <script src="./monthly-summary.js?v=web-v43-sync-recovery-4" defer></script>
   <script src="./hevy-link.js?v=web-hevy-4" defer></script>
-  <script src="./app.js?v=web-v43-sync-recovery-68" defer></script>
+  <script src="./app.js?v=web-v43-sync-recovery-69" defer></script>
 </body>
 </html>
 
