@@ -378,11 +378,24 @@ function showApp(){
   $('webAccessGate').classList.add('hidden');
   document.documentElement.dataset.entry='app';
   document.body.classList.remove('pwa-login-mode');
-  $('sessionLoading').classList.add('hidden');dismissBrandIntro();
-  $('marketingExperience').classList.add('hidden');
-  $('appExperience').classList.remove('hidden');
-  document.body.classList.add('is-app');
   state=loadState();
+  // A first access (nothing saved on this device) must not flash the empty home before the profile questions:
+  // keep "Preparando seu escudo..." until the account history is read (or a safety timeout), then show the
+  // onboarding or the home. Returning users with local data open the app straight away.
+  const holdForHistory=needsOnboarding()&&navigator.onLine!==false;
+  const reveal=()=>{
+    $('sessionLoading').classList.add('hidden');dismissBrandIntro();
+    $('marketingExperience').classList.add('hidden');
+    $('appExperience').classList.remove('hidden');
+    document.body.classList.add('is-app');
+  };
+  if(holdForHistory){
+    $('marketingExperience').classList.add('hidden');
+    $('appExperience').classList.add('hidden');
+    $('sessionLoading').classList.remove('hidden');dismissBrandIntro();
+    document.body.classList.add('is-app');
+  }else reveal();
+  const holdTimer=holdForHistory?setTimeout(reveal,25000):null;
   accountUiReady=true;
   reconcileWebLocalDay();
   renderApp();
@@ -390,7 +403,10 @@ function showApp(){
   activateView('home');
   // One authoritative hydration path prevents a slower duplicate request from
   // overwriting local records that have not synchronized yet.
-  void hydrateAccountHistory().finally(()=>{hevyAutoSyncSoon()});
+  void hydrateAccountHistory().finally(()=>{
+    if(holdTimer!==null){clearTimeout(holdTimer);reveal()}
+    hevyAutoSyncSoon();
+  });
   window.scrollTo({top:0,behavior:'instant'});
 }
 

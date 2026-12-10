@@ -1168,3 +1168,46 @@ test('registered Free account (plan row exists) keeps purchase and re-check, no 
   await expect(page.locator('#webPremiumPurchase')).toBeVisible();
   await expect(page.locator('#webAccessRetry')).toBeVisible();
 });
+
+// First access: the empty home must not flash before the profile questions while the history is being read.
+test('first access holds the loading screen until the history is read, then shows the profile questions',async({page})=>{
+  const cors={'access-control-allow-origin':'*'};
+  await page.addInitScript(()=>{
+    localStorage.setItem('escudofit_web_auth_v1',JSON.stringify({
+      user:{id:'qa-first-open',email:'primeiro@example.invalid',name:'Maria Teste'},
+      access_token:'qa-access',refresh_token:'qa-refresh',
+      entitlement:{mode:'TRIAL_14D',isActive:true,expiresAt:new Date(Date.now()+7*86400000).toISOString()},
+    }));
+  });
+  await page.route('**/api/v38/me',route=>route.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify({user:{id:'qa-first-open',email:'primeiro@example.invalid',name:'Maria Teste'}})}));
+  await page.route('**/api/v38/entitlement/me',route=>route.fulfill({status:200,contentType:'application/json',headers:cors,
+    body:JSON.stringify({mode:'TRIAL_14D',source:'QA',isActive:true,expiresAt:new Date(Date.now()+7*86400000).toISOString(),revalidateAfter:null})}));
+  let release;const gate=new Promise(r=>{release=r});
+  await page.route('**/api/v38/history',async route=>{await gate;await route.fulfill({status:200,contentType:'application/json',headers:cors,
+    body:JSON.stringify({weights:[],measurements:[],applications:[],movement:[],nutrition:[],water:[]})})});
+  await page.goto('http://127.0.0.1:4173/app/',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#sessionLoading')).toBeVisible();
+  await page.waitForTimeout(2500);
+  // Still reading the history: no empty home, no onboarding yet.
+  await expect(page.locator('#appExperience')).toBeHidden();
+  await expect(page.locator('#sessionLoading')).toBeVisible();
+  release();
+  await expect(page.locator('#onboardingGate')).toBeVisible();
+  await expect(page.locator('#appExperience')).toBeVisible();
+  await expect(page.locator('#sessionLoading')).toBeHidden();
+});
+
+test('returning user with data on this device opens straight away, without waiting for the history',async({page})=>{
+  const cors={'access-control-allow-origin':'*'};
+  await page.addInitScript(()=>{
+    localStorage.setItem('escudofit_web_auth_v1',JSON.stringify({
+      user:{id:'qa-returning',email:'volta@example.invalid',name:'Ana Teste'},access_token:'a',refresh_token:'r',
+      entitlement:{mode:'PREMIUM',isActive:true,expiresAt:null}}));
+    localStorage.setItem('escudofit_web_user_v2_qa-returning',JSON.stringify({weights:[{id:'w1',value:80,timestampMs:Date.now()-1000}],profile:{name:'Ana',onboardedAt:'2026-12-01T00:00:00Z'}}));
+  });
+  await page.route('**/api/v38/me',route=>route.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify({user:{id:'qa-returning',email:'volta@example.invalid',name:'Ana Teste'}})}));
+  await page.route('**/api/v38/entitlement/me',route=>route.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify({mode:'PREMIUM',source:'QA',isActive:true,expiresAt:null,revalidateAfter:null})}));
+  await page.route('**/api/v38/history',()=>{/* never answers */});
+  await page.goto('http://127.0.0.1:4173/app/',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#appExperience')).toBeVisible({timeout:8000});
+});
