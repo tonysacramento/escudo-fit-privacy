@@ -17,6 +17,8 @@ test('trialEnding: only inside the last 3 calendar days, with the right wording'
   assert.match(trialEnding(trial(exp),at(15)).text,/termina em 3 dias \(18\/12\)/);
   assert.match(trialEnding(trial(exp),at(17)).text,/termina amanhã/);
   assert.match(trialEnding(trial(exp),at(18,9)).text,/termina hoje/);
+  assert.match(trialEnding(trial(exp),at(15)).text,/Quando ele terminar, você poderá assinar o Premium/);
+  assert.doesNotMatch(trialEnding(trial(exp),at(15)).text,/escolha um plano/,'purchase is refused during an active trial: never ask to buy now');
   assert.equal(trialEnding(trial(exp),at(18,12)),null,'already expired: the locked screen takes over');
 });
 test('trialEnding: paid, lifetime, free, invalid or missing expiry get nothing',()=>{
