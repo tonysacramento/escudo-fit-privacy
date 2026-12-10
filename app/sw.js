@@ -1,4 +1,4 @@
-const CACHE='escudo-fit-web-v62-gate-signup-1';
+const CACHE='escudo-fit-web-v62-gate-signup-2';
 const ASSETS=[
   './',
   './index.html',
@@ -9,7 +9,7 @@ const ASSETS=[
   './monthly-summary.js?v=web-v43-sync-recovery-4',
   './hevy-link.js?v=web-hevy-4',
   './wellbeing-content.js?v=web-wellbeing-3',
-  './app.js?v=web-v43-sync-recovery-79',
+  './app.js?v=web-v43-sync-recovery-80',
   './body-map.js?v=web-v43-sync-recovery-20',
   './android-icon.svg',
   './icon-approved-v43.png',

@@ -2213,7 +2213,8 @@ $('logoutButton').addEventListener('click',logout);
 $('logoutButtonBottom').addEventListener('click',logout);
 $('switchAccountButton')?.addEventListener('click',switchGoogleAccount);
 
-const PLAY_STORE_URL='https://play.google.com/store/apps/details?id=com.escudofit.app';
+// The app is still in closed testing: the public store page does not open for people outside the tester list.
+const PLAY_STORE_URL='../beta/';
 function canInstallFullPwa(){return webAccessAllowed()}
 function canDownloadAndroidFull(){return webAccessAllowed()&&['VIP_LIFETIME','PREMIUM'].includes(auth?.entitlement?.mode)}
 // Local weather on the Web (owner request, 26/11). The browser asks for location once;
