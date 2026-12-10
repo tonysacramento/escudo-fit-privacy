@@ -25,7 +25,9 @@ test('published home uses original approved app logo and working legal routes',(
 test('homepage keeps app and Android access, without changing the PWA',()=>{
   assert.match(home,/href="\.\/app\/"/);
   assert.match(home,/href="\.\/app\/#trialSection"/);
-  assert.match(home,/play\.google\.com\/store\/apps\/details\?id=com\.escudofit\.app/);
+  // The app is in closed testing: the public store page does not open for non-testers, so Android access goes through the beta page.
+  assert.match(home,/href="\.\/beta\/"/);
+  assert.doesNotMatch(home+app,/play\.google\.com\/store\/apps\/details/);
   assert.match(app,/id="appExperience"/);
   assert.match(app,/id="webAccessGate"/);
 });

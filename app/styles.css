@@ -986,6 +986,9 @@ body.pwa-login-mode #loginSection .login-box{
 .web-access-gate{min-height:100dvh;display:grid;place-items:center;padding:28px 16px 56px;background:radial-gradient(circle at 50% 10%,#164f57,#082229 72%)}
 .web-access-gate.hidden{display:none!important}
 .web-access-panel{width:min(100%,510px);padding:28px 24px;border:1px solid rgba(90,242,247,.23);border-radius:28px;background:#0C2B33;box-shadow:0 20px 60px rgba(0,0,0,.28);text-align:center;display:grid;gap:14px}
+.web-access-signup{display:grid;gap:12px;text-align:left}
+.web-access-signup.hidden{display:none}
+.web-access-signup .consent-row{font-size:.82rem;color:#B5CBD0}
 .web-access-logo{width:102px;height:102px;object-fit:contain;margin:0 auto 4px}
 .web-access-panel .eyebrow{margin:0}
 .web-access-panel h1{margin:0;font-size:clamp(24px,5vw,30px);letter-spacing:-.035em;color:#F4FAFB}

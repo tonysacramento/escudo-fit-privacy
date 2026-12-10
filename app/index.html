@@ -24,7 +24,7 @@
   <title>Escudo Fit Web</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-approved-v43.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-44">
+  <link rel="stylesheet" href="./styles.css?v=web-v43-sync-recovery-45">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -65,7 +65,7 @@
           <div class="hero-ctas">
             <button class="button button-primary trial-hero-button" data-scroll-trial data-trial-start>Começar 7 dias grátis</button>
             <button class="button button-outline" data-scroll-login>Já tenho acesso</button>
-            <a class="button button-ghost" href="https://play.google.com/store/apps/details?id=com.escudofit.app" target="_blank" rel="noopener">Android</a>
+            <a class="button button-ghost" href="../beta/">Android (beta)</a>
           </div>
           <div class="trust-row">
             <span>✓ <span data-trial-days>7</span> dias grátis</span>
@@ -170,7 +170,7 @@
             <p class="trial-note">Se você usar Gmail, seguiremos pelo login Google e Android. Outros e-mails (Hotmail, Outlook, Yahoo, iCloud...) também podem se cadastrar, mas para entrar é preciso ter uma Conta Google criada com esse mesmo e-mail: na tela de login do Google, escolha Criar conta e depois Usar meu endereço de e-mail atual.</p>
             <p id="trialStatus" class="trial-status hidden" aria-live="polite"></p>
             <button id="trialLoginButton" class="button button-outline full-width hidden" type="button" data-scroll-login>Entrar com Google e ativar trial</button>
-            <a id="trialAndroidButton" class="button button-primary full-width hidden" href="https://play.google.com/store/apps/details?id=com.escudofit.app" target="_blank" rel="noopener">Baixar / atualizar no Android</a>
+            <a id="trialAndroidButton" class="button button-primary full-width hidden" href="../beta/">Testar no Android (beta)</a>
           </form>
         </div>
       </section>
@@ -205,12 +205,21 @@
       <span class="eyebrow">ESCUDO FIT WEB</span>
       <h1 id="webAccessTitle">Seu período de teste terminou</h1>
       <p id="webAccessMessage">Para continuar utilizando o Escudo Fit Web, escolha o plano Premium. Seu histórico permanece preservado na sua Conta Google.</p>
-      <div class="web-access-plans">
+      <div id="webAccessPlans" class="web-access-plans">
         <div><small>PREMIUM MENSAL</small><strong>R$ 4,99</strong></div>
         <div><small>PREMIUM ANUAL</small><strong>R$ 49,90</strong></div>
       </div>
       <a id="webPremiumPurchase" class="button button-primary full-width" href="./comprar/">Comprar Premium mensal com Pix</a>
-      <p class="web-access-hint">Compra avulsa de R$ 4,99 por 30 dias. O servidor verifica a disponibilidade antes de emitir qualquer Pix; o acesso depende de pagamento conciliado.</p>
+      <p id="webPurchaseHint" class="web-access-hint">Compra avulsa de R$ 4,99 por 30 dias. O servidor verifica a disponibilidade antes de emitir qualquer Pix; o acesso depende de pagamento conciliado.</p>
+      <div id="webAccessSignup" class="web-access-signup hidden">
+        <label class="consent-row" for="webSignupLgpd">
+          <input id="webSignupLgpd" type="checkbox">
+          <span>Li e aceito a <a href="../privacy.html" target="_blank" rel="noopener">Política de Privacidade</a> e os <a href="../terms.html" target="_blank" rel="noopener">Termos de Uso</a>, e autorizo o uso do meu nome e e-mail desta Conta Google para criar meu acesso.</span>
+        </label>
+        <button id="webSignupStart" class="button button-primary full-width" type="button" data-trial-start>Começar <span data-trial-days>7</span> dias grátis</button>
+        <p id="webSignupStatus" class="web-access-hint" role="status" aria-live="polite"></p>
+        <a class="button button-outline full-width" href="../beta/">Quero testar no Android</a>
+      </div>
       <button id="webAccessRetry" class="button button-outline full-width" type="button">Verificar meu acesso novamente</button>
       <button id="webAccessLogout" class="button button-ghost full-width" type="button">Trocar Conta Google</button>
       <p class="web-access-privacy">Seus registros não serão excluídos ao encerrar o teste. <a href="../support.html">Suporte</a></p>
@@ -893,7 +902,7 @@
   <script src="./monthly-summary.js?v=web-v43-sync-recovery-4" defer></script>
   <script src="./hevy-link.js?v=web-hevy-4" defer></script>
   <script src="./wellbeing-content.js?v=web-wellbeing-3" defer></script>
-  <script src="./app.js?v=web-v43-sync-recovery-78" defer></script>
+  <script src="./app.js?v=web-v43-sync-recovery-80" defer></script>
 </body>
 </html>
 

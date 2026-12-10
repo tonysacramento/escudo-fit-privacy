@@ -189,13 +189,28 @@ function renderDeviceSteps(today){
 }
 
 function showWebAccessGate(reason){
-  const message=reason==='VERIFY'
+  // A Google account the server has never seen in the access list (no registration, no trial request) is not an
+  // "expired" user: it gets the signup path, not the purchase path (checkout is off) nor the re-check button.
+  const unregistered=reason==='FREE'&&Boolean(auth?.user)&&auth?.entitlement?.source==='SYSTEM_DEFAULT';
+  const trialPending=ACTIVE_PROMO?.requiresManualApproval===true;
+  const message=unregistered
+    ? 'Esta Conta Google ainda não tem cadastro no Escudo Fit. '+(trialPending
+        ?'Solicite seus '+TRIAL_DAYS+' dias grátis: o acesso é liberado após a análise, em até 24 horas.'
+        :'Cadastre-se agora para ganhar '+TRIAL_DAYS+' dias grátis: é só aceitar os termos e tocar no botão.')
+    : reason==='VERIFY'
     ? 'Não foi possível confirmar seu plano agora. Conecte-se à internet e verifique novamente. Seu histórico permanece preservado.'
     : reason==='FREE'
       ? 'O acesso completo ao Escudo Fit Web é exclusivo para o plano Premium ou período de teste válido. Assine o Premium para continuar. Seu histórico permanece preservado.'
       : 'Seu período de teste ou acesso temporário terminou. Para continuar no Escudo Fit Web, assine o Premium. Seu histórico permanece preservado.';
-  setText('webAccessTitle',reason==='VERIFY'?'Verificando seu acesso':reason==='FREE'?'Escudo Fit Web Premium':'Seu período de acesso terminou');
+  setText('webAccessTitle',unregistered?'Você ainda não tem acesso':reason==='VERIFY'?'Verificando seu acesso':reason==='FREE'?'Escudo Fit Web Premium':'Seu período de acesso terminou');
   setText('webAccessMessage',message);
+  $('webAccessSignup')?.classList.toggle('hidden',!unregistered);
+  for(const id of ['webAccessPlans','webPremiumPurchase','webPurchaseHint','webAccessRetry'])$(id)?.classList.toggle('hidden',unregistered);
+  if(unregistered){
+    setText('webSignupStatus','');
+    const button=$('webSignupStart');
+    if(button){button.disabled=false;button.textContent=trialPending?'Solicitar '+TRIAL_DAYS+' dias grátis':'Começar '+TRIAL_DAYS+' dias grátis'}
+  }
   $('sessionLoading').classList.add('hidden');dismissBrandIntro();
   $('marketingExperience').classList.add('hidden');
   $('appExperience').classList.add('hidden');
@@ -232,6 +247,7 @@ function applyExperience(){
   return experience;
 }
 
+let loginNotice=''; // A notice that must survive the Google button initialisation (which clears the status line).
 function setLoginStatus(message,isError=false){
   const el=$('loginStatus');if(!el)return;
   el.textContent=message||'';
@@ -1418,6 +1434,7 @@ async function validateStoredSession(){
 async function handleGoogleCredential(response){
   const credential=response?.credential;
   if(!credential)return setLoginStatus('Não foi possível obter a credencial Google.',true);
+  loginNotice='';
   setLoginStatus('Entrando…');
   try{
     const res=await fetch(API+'/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id_token:credential})});
@@ -1468,7 +1485,7 @@ function initGoogle(){
     slot.innerHTML='';
     window.google.accounts.id.renderButton(slot,{theme:'outline',size:'large',shape:'pill',text:'continue_with',width:320,logo_alignment:'left'});
     googleReady=true;
-    setLoginStatus('');
+    setLoginStatus(loginNotice);
     $('retryGoogleButton').classList.add('hidden');
   }catch{
     setLoginStatus('Não foi possível carregar o login Google.',true);
@@ -1490,6 +1507,43 @@ async function resetGoogleSession(message){
 async function logout(){
   await resetGoogleSession('Sessão encerrada. Use sua Conta Google cadastrada para entrar novamente.');
   toast('Você saiu do Escudo Fit');
+}
+
+// Gate signup: registers the signed-in Google account (verified name and e-mail) for the free trial, then asks for
+// one more Google sign-in, which is what binds the registration and starts the trial.
+async function registerTrialFromGate(){
+  const user=auth?.user;
+  const status=text=>setText('webSignupStatus',text);
+  if(!user?.email)return;
+  if($('webSignupLgpd')?.checked!==true){status('Para criar seu acesso, leia e aceite a Política de Privacidade e os Termos de Uso.');$('webSignupLgpd')?.focus();return}
+  const email=String(user.email).trim().toLowerCase();
+  const name=String(user.name||'').trim().replace(/\s+/g,' ')||email.split('@')[0];
+  const promoCode=ACTIVE_PROMO?.code||'';
+  const button=$('webSignupStart');
+  if(button){button.disabled=true;button.textContent='Reservando seu acesso…'}
+  status('');
+  try{
+    const res=await fetch(API+'/trial/register',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:name.length>=2?name:email,email,company:'',consentAccepted:true,consentVersion:'LGPD-2026-10-07-v1',...(promoCode?{promoCode}:{})})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.code||('HTTP_'+res.status));
+    sessionStorage.setItem('escudofit_trial_email',email);
+    if(data.pendingApproval===true||ACTIVE_PROMO?.requiresManualApproval===true){
+      status('Solicitação recebida. Seu benefício de '+TRIAL_DAYS+' dias grátis está em análise e será liberado em até 24 horas.');
+      if(button)button.classList.add('hidden');
+      return;
+    }
+    const notice='Cadastro concluído. Entre com a mesma Conta Google para ativar seus '+TRIAL_DAYS+' dias grátis.';
+    await resetGoogleSession(notice);
+    loginNotice=notice;setLoginStatus(notice);
+    toast('Cadastro concluído');
+  }catch(error){
+    const code=String(error?.message||'');
+    status(/Failed to fetch|NetworkError|Load failed/i.test(code)
+      ?'Não foi possível concluir o cadastro agora. Tente novamente em instantes.'
+      :'Não foi possível concluir o cadastro. Tente novamente ou fale com o suporte.');
+    if(button){button.disabled=false;button.textContent=ACTIVE_PROMO?.requiresManualApproval?'Solicitar '+TRIAL_DAYS+' dias grátis':'Começar '+TRIAL_DAYS+' dias grátis'}
+  }
 }
 
 async function switchGoogleAccount(){
@@ -2159,7 +2213,8 @@ $('logoutButton').addEventListener('click',logout);
 $('logoutButtonBottom').addEventListener('click',logout);
 $('switchAccountButton')?.addEventListener('click',switchGoogleAccount);
 
-const PLAY_STORE_URL='https://play.google.com/store/apps/details?id=com.escudofit.app';
+// The app is still in closed testing: the public store page does not open for people outside the tester list.
+const PLAY_STORE_URL='../beta/';
 function canInstallFullPwa(){return webAccessAllowed()}
 function canDownloadAndroidFull(){return webAccessAllowed()&&['VIP_LIFETIME','PREMIUM'].includes(auth?.entitlement?.mode)}
 // Local weather on the Web (owner request, 26/11). The browser asks for location once;
@@ -2650,6 +2705,7 @@ window.addEventListener('online',()=>{if(auth?.user)void refreshWebEntitlement()
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&auth?.user)void refreshWebEntitlement();
 });
+$('webSignupStart')?.addEventListener('click',()=>{void registerTrialFromGate()});
 $('webAccessRetry').addEventListener('click',()=>{void refreshWebEntitlement()});
 $('webAccessLogout').addEventListener('click',()=>{void switchGoogleAccount()});
 
