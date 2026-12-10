@@ -167,7 +167,7 @@
     if(daysLeft<0||daysLeft>windowDays)return null;
     const date=String(end.getDate()).padStart(2,'0')+'/'+String(end.getMonth()+1).padStart(2,'0');
     const when=daysLeft===0?'termina hoje':daysLeft===1?'termina amanhã':'termina em '+daysLeft+' dias';
-    return {daysLeft,date,text:'Seu teste grátis '+when+' ('+date+'). Para continuar usando o Escudo Fit, escolha um plano Premium. Seu histórico fica preservado.',
+    return {daysLeft,date,text:'Seu teste grátis '+when+' ('+date+'). Quando ele terminar, você poderá assinar o Premium para continuar. Seu histórico fica preservado.',
       id:dayKey(now)+':trial-ending'};
   };
   function mount({getContext,onToast}){

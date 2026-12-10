@@ -1,11 +1,11 @@
-const CACHE='escudo-fit-web-v62-gate-signup-2';
+const CACHE='escudo-fit-web-v62-trial-text-1';
 const ASSETS=[
   './',
   './index.html',
   './styles.css?v=web-v43-sync-recovery-45',
   './history-sync-contract.js?v=web-v43-sync-recovery-31',
   './history-backup-bridge.js?v=web-v43-sync-recovery-32',
-  './web-reminders.js?v=web-v43-sync-recovery-28',
+  './web-reminders.js?v=web-v43-sync-recovery-29',
   './monthly-summary.js?v=web-v43-sync-recovery-4',
   './hevy-link.js?v=web-hevy-4',
   './wellbeing-content.js?v=web-wellbeing-3',
