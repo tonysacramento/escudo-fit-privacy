@@ -1110,3 +1110,61 @@ test('system back from an inner screen returns to the home instead of leaving th
   await expect(page).toHaveURL(/\/app\/?$/);
   await expect(page.locator('#appExperience')).toBeVisible();
 });
+
+// A Google account the server has never seen (SYSTEM_DEFAULT) gets the signup path, not purchase/re-check.
+async function openGateAs(page,{source,promo=''}){
+  await page.addInitScript(()=>{
+    localStorage.setItem('escudofit_web_auth_v1',JSON.stringify({
+      user:{id:'qa-unregistered',email:'novo@example.invalid',name:'Maria Teste'},
+      access_token:'qa-access',refresh_token:'qa-refresh',entitlement:{mode:'FREE'},
+    }));
+  });
+  await page.route('**/api/v38/me',route=>route.fulfill({status:200,contentType:'application/json',
+    headers:{'access-control-allow-origin':'*'},body:JSON.stringify({user:{id:'qa-unregistered',email:'novo@example.invalid',name:'Maria Teste'}})}));
+  await page.route('**/api/v38/entitlement/me',route=>route.fulfill({status:200,contentType:'application/json',
+    headers:{'access-control-allow-origin':'*'},body:JSON.stringify({mode:'FREE',source,isActive:true,expiresAt:null,revalidateAfter:null})}));
+  await page.route('https://accounts.google.com/gsi/client',route=>route.fulfill({status:200,contentType:'application/javascript',
+    body:`window.google={accounts:{id:{initialize(){},renderButton(el){el.textContent='Continuar com Google'},disableAutoSelect(){}}}};`}));
+  await page.goto('http://127.0.0.1:4173/app/'+promo,{waitUntil:'networkidle'});
+}
+
+test('never-registered Google account sees the free-trial signup instead of purchase and re-check',async({page})=>{
+  await openGateAs(page,{source:'SYSTEM_DEFAULT'});
+  await expect(page.locator('#webAccessGate')).toBeVisible();
+  await expect(page.locator('#webAccessTitle')).toHaveText('Você ainda não tem acesso');
+  await expect(page.locator('#webAccessMessage')).toContainText('7 dias grátis');
+  await expect(page.locator('#webAccessSignup')).toBeVisible();
+  await expect(page.locator('#webSignupStart')).toHaveText('Começar 7 dias grátis');
+  for(const id of ['#webPremiumPurchase','#webAccessPlans','#webPurchaseHint','#webAccessRetry'])await expect(page.locator(id)).toBeHidden();
+  await expect(page.locator('#webAccessLogout')).toBeVisible();
+  await expect(page.locator('#webAccessSignup a[href="../beta/"]')).toBeVisible();
+  await page.screenshot({path:process.env.QA_SHOT_DIR?process.env.QA_SHOT_DIR+'/gate-signup.png':undefined});
+});
+
+test('gate signup needs consent, registers the account e-mail and asks for one more Google sign-in',async({page})=>{
+  let body=null;
+  await page.route('**/api/v38/trial/register',async route=>{
+    body=JSON.parse(route.request().postData()||'{}');
+    await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({registered:true,next:'GOOGLE_LOGIN'})});
+  });
+  await openGateAs(page,{source:'SYSTEM_DEFAULT'});
+  await page.click('#webSignupStart');
+  await expect(page.locator('#webSignupStatus')).toContainText('aceite a Política');
+  expect(body).toBeNull();
+  await page.check('#webSignupLgpd');
+  await page.click('#webSignupStart');
+  await expect(page.locator('#webAccessGate')).toBeHidden();
+  await expect(page.locator('#loginSection')).toBeVisible();
+  await expect(page.locator('#loginStatus')).toContainText('Entre com a mesma Conta Google');
+  await page.waitForTimeout(2500); // the Google button initialisation must not erase the notice
+  await expect(page.locator('#loginStatus')).toContainText('ativar seus 7 dias grátis');
+  expect(body).toMatchObject({email:'novo@example.invalid',name:'Maria Teste',consentAccepted:true,company:''});
+});
+
+test('registered Free account (plan row exists) keeps purchase and re-check, no signup',async({page})=>{
+  await openGateAs(page,{source:'LEGACY_ACCESS_CONTROL'});
+  await expect(page.locator('#webAccessGate')).toBeVisible();
+  await expect(page.locator('#webAccessSignup')).toBeHidden();
+  await expect(page.locator('#webPremiumPurchase')).toBeVisible();
+  await expect(page.locator('#webAccessRetry')).toBeVisible();
+});
